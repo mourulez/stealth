@@ -23,7 +23,7 @@ Hotline Miami en 3D.
 | `SeguidorRuta` | Envuelve el `NavigationAgent3D`; los estados no hablan con el agente. | `features/jugador/navegacion/` |
 | `DetectorTecho` | ¿Cabe de pie? ¿Hay techo bajo delante en la ruta? | `features/jugador/` |
 | `ControlAnimacionJugador` | Adaptador al `AnimationTree` (`viajar_a`, mezclas). El árbol solo refleja; nunca se lee estado de juego de él. | `features/jugador/animacion/` |
-| `CamaraSeguimiento` | Sigue a un objetivo inyectado; posición calculada en funciones estáticas puras. | `features/camara/` |
+| `CamaraSeguimiento` | Sigue a un objetivo inyectado; vista elevada que pasa a sobre el hombro con el zoom; pose calculada en funciones estáticas puras. | `features/camara/` |
 | `SiluetaOculta` | Silueta de un solo tono del `modelo` inyectado por delante de lo que lo tapa: stencil en dos pasadas (el material marca donde se ve; `silueta_oculta.gdshader` pinta donde no y marca al pintar). Trabaja sobre copias de sus materiales. El anillo del destino usa lo mismo en sus materiales. | `core/graficos/` |
 
 Los estados reciben sus dependencias de la máquina (contexto inyectado), nunca con
@@ -147,7 +147,9 @@ como clic emulado (`DEVICE_ID_EMULATION`), que se ignora.
 Perspectiva, ángulo y yaw fijos (el mapa siempre se lee igual), elevada y lejana
 para ver mucho terreno: con *click and go* se decide adónde ir mirando la
 pantalla. Sigue al jugador con suavizado corto y adelanta la vista hacia el
-destino marcado, con tope. El zoom cambia solo la distancia, entre sus límites.
+destino marcado, con tope. El zoom controla una sola cosa, la distancia
+(multiplicativa, entre sus límites); por encima de `distancia_transicion` solo
+cambia la distancia.
 FOV bajo (30°, casi teleobjetivo) para que los muros converjan poco hacia el
 punto de fuga, y sol sin giro (luz desde el sur, sombras rectas hacia el norte):
 con FOV amplio o sombras en diagonal la vista parece torcida. La proyección
@@ -156,6 +158,33 @@ Orientación de pantalla horizontal con sensor. La oclusión se resuelve sin mov
 cámara: el toque atraviesa lo que no es suelo (`SelectorDestino`) y la jugadora y
 el destino tapados se ven como silueta (ver más abajo). Pendiente para otra spec:
 desplazar la cámara libremente con dos dedos.
+
+### Vista cercana sobre el hombro
+
+El juego se juega en la vista elevada; si se acerca más allá de
+`distancia_transicion` la cámara baja poco a poco hasta una tercera persona
+sobre el hombro derecho, detrás de la jugadora, y recorre el mismo camino al
+alejarse.
+
+- **Transición `t`** (0 lejos, 1 en `distancia_minima`): lineal en escala
+  logarítmica de la distancia (el pellizco la recorre a ritmo constante) y con
+  `smoothstep`. Con `t` se interpolan inclinación, FOV, altura del foco,
+  desplazamiento al hombro (derecha de la vista: la jugadora queda a la
+  izquierda) y yaw; el adelanto hacia el destino se apaga. El tamaño aparente de
+  la jugadora (∝ 1 / (d · tan(fov/2))) crece de forma monótona en todo el recorrido.
+- **Estado suavizado, pose exacta**: se suavizan foco, distancia y yaw
+  (`lerp_angle`); la pose se calcula con funciones estáticas puras
+  (`calcular_foco`, `calcular_pose`, `transicion`, `giro_deseado`).
+- **Yaw a la espalda**: el frente del objetivo es -Z, así que la cámara queda
+  detrás con `yaw = objetivo.global_rotation.y`; el deseado es
+  `lerp_angle(giro_fijo, yaw_objetivo, t)`. Con `t` intermedio y la jugadora
+  mirando justo al sur, el camino corto del ángulo cambia de lado y la cámara la
+  rodea: pendiente de validar jugando.
+- **Colisión**: en `_physics_process` (el espacio físico solo es seguro ahí), una
+  esfera barrida (`cast_motion`) del foco a la posición deseada da la fracción
+  libre. Pesa según `t` (`lerp(1, libre, t)`): de lejos la oclusión la siguen
+  resolviendo el toque que atraviesa y la silueta; de cerca la cámara no se mete
+  en los muros. Se acerca al instante y se aleja con `suavizado_colision`.
 
 ## Silueta tras la geometría
 
@@ -188,6 +217,6 @@ Contador de FPS (`features/depuracion/contador_fps`): `CanvasLayer` con un
 
 ## Pendiente de validar jugando
 
-Distancia de cámara y rango de zoom; agacharse como alternar o mantener; si
+Distancia de cámara, rango de zoom y ajustes de la vista cercana; agacharse como alternar o mantener; si
 tocar a un guardia será "ir y atacar". El ataque es un puñetazo provisional
 (`# HACK:` en `estado_atacar.gd`) hasta tener un clip de ataque sigiloso.

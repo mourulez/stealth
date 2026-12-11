@@ -223,9 +223,12 @@ func test_rueda_y_gesto_de_aumento_hacen_zoom() -> void:
 ## Fija la cámara mirando a [param foco] (sin seguir al jugador) a su distancia actual.
 func _encuadrar(foco: Vector3) -> void:
 	_camara.objetivo = null
-	_camara.global_position = CamaraSeguimiento.calcular_posicion_deseada(
-		foco, null, _camara.distancia_objetivo(), _camara.ajustes
-	)
+	var distancia := _camara.distancia_objetivo()
+	var ajustes := _camara.ajustes
+	var t := CamaraSeguimiento.transicion(distancia, ajustes)
+	var punto_mira := CamaraSeguimiento.calcular_foco(foco, null, t, ajustes)
+	var giro := CamaraSeguimiento.giro_deseado(0.0, t, ajustes)
+	_camara.global_transform = CamaraSeguimiento.calcular_pose(punto_mira, distancia, giro, ajustes)
 
 
 func _en_pantalla(punto: Vector3) -> Vector2:
