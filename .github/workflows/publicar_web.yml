@@ -25,20 +25,23 @@ env:
 jobs:
   construir:
     runs-on: ubuntu-latest
-    env:
-      # herramientas/web.py toma el ejecutable de esta variable.
-      GODOT: ${{ runner.temp }}/godot/godot
     steps:
       - uses: actions/checkout@v7
 
+      # Deja la ruta en GODOT para los pasos siguientes (herramientas/web.py la
+      # lee de ahí). El contexto runner no existe en el env de un job, por eso
+      # se exporta desde aquí con RUNNER_TEMP.
       - name: Descargar Godot
         run: |
-          mkdir -p "$(dirname "$GODOT")"
+          carpeta="$RUNNER_TEMP/godot"
+          godot="$carpeta/godot"
+          mkdir -p "$carpeta"
           curl -sSfL -o godot.zip "https://github.com/godotengine/godot/releases/download/${VERSION_GODOT}-stable/Godot_v${VERSION_GODOT}-stable_linux.x86_64.zip"
-          unzip -q godot.zip -d "$(dirname "$GODOT")"
-          mv "$(dirname "$GODOT")/Godot_v${VERSION_GODOT}-stable_linux.x86_64" "$GODOT"
-          chmod +x "$GODOT"
+          unzip -q godot.zip -d "$carpeta"
+          mv "$carpeta/Godot_v${VERSION_GODOT}-stable_linux.x86_64" "$godot"
+          chmod +x "$godot"
           rm godot.zip
+          echo "GODOT=$godot" >> "$GITHUB_ENV"
 
       # El paquete de plantillas pesa ~1,3 GB: se guardan en caché solo las web.
       - name: Caché de plantillas web
