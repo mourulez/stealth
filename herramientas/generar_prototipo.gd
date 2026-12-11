@@ -1,7 +1,8 @@
 extends SceneTree
 ## Genera de forma determinista los recursos y escenas del prototipo de movimiento:
 ## materiales, tuning, árbol de animación, jugador, marcador, interfaz táctil,
-## contador de FPS, nivel greybox (CSG congelado + navmesh horneado) y escena principal.
+## contador de FPS, botón de pantalla completa, nivel greybox (CSG congelado +
+## navmesh horneado) y escena principal.
 ##
 ## No sobrescribe lo que ya existe (para no pisar ajustes hechos en el editor),
 ## salvo con [code]--sobrescribir[/code]:
@@ -23,6 +24,7 @@ const DIR_CONTROLES := "res://features/controles_tactiles/"
 const DIR_MARCADOR := "res://features/marcador_destino/"
 const DIR_NIVEL := "res://features/niveles/prototipo/"
 const DIR_DEPURACION := "res://features/depuracion/"
+const DIR_PANTALLA_COMPLETA := "res://features/pantalla_completa/"
 
 const MAT_CUADRICULA_CLARA := "res://addons/csg_blockout/res/materials/mat_grid_light.tres"
 const MAT_CUADRICULA_OSCURA := "res://addons/csg_blockout/res/materials/mat_grid_dark.tres"
@@ -92,6 +94,9 @@ func _generar() -> void:
 		DIR_CONTROLES + "interfaz_tactil.tscn", _crear_interfaz.bind(escena_boton)
 	)
 	var escena_fps := _escena(DIR_DEPURACION + "contador_fps.tscn", _crear_contador_fps)
+	var escena_pantalla_completa := _escena(
+		DIR_PANTALLA_COMPLETA + "boton_pantalla_completa.tscn", _crear_boton_pantalla_completa
+	)
 	var escena_nivel := await _escena_nivel(
 		DIR_NIVEL + "nivel_prototipo.tscn", mat_suelo, mat_muro, mat_cobertura
 	)
@@ -105,6 +110,7 @@ func _generar() -> void:
 				escena_marcador,
 				escena_interfaz,
 				escena_fps,
+				escena_pantalla_completa,
 				parametros,
 				ajustes,
 			)
@@ -462,6 +468,37 @@ func _crear_contador_fps() -> Node:
 	return contador
 
 
+# --- Pantalla completa ------------------------------------------------------------
+
+
+func _crear_boton_pantalla_completa() -> Node:
+	var capa := _con_script(
+		CanvasLayer.new(),
+		DIR_PANTALLA_COMPLETA + "boton_pantalla_completa.gd",
+		"BotonPantallaCompleta",
+	)
+	# Por encima de la interfaz táctil, como el contador de FPS.
+	(capa as CanvasLayer).layer = 10
+	capa.set(&"icono_entrar", load(DIR_PANTALLA_COMPLETA + "icono_entrar.svg"))
+	capa.set(&"icono_salir", load(DIR_PANTALLA_COMPLETA + "icono_salir.svg"))
+	var margenes := MarginContainer.new()
+	margenes.name = "Margenes"
+	margenes.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margenes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_anadir(capa, margenes, capa, true)
+	var boton := Button.new()
+	boton.name = "Boton"
+	boton.size_flags_horizontal = Control.SIZE_SHRINK_END
+	boton.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	boton.custom_minimum_size = Vector2(72, 72)
+	boton.expand_icon = true
+	boton.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boton.focus_mode = Control.FOCUS_NONE
+	boton.icon = load(DIR_PANTALLA_COMPLETA + "icono_entrar.svg")
+	_anadir(margenes, boton, capa, true)
+	return capa
+
+
 # --- Nivel greybox -----------------------------------------------------------------
 
 
@@ -774,6 +811,7 @@ func _crear_prototipo(
 	escena_marcador: PackedScene,
 	escena_interfaz: PackedScene,
 	escena_fps: PackedScene,
+	escena_pantalla_completa: PackedScene,
 	parametros: ParametrosJugador,
 	ajustes: AjustesCamara,
 ) -> Node:
@@ -815,6 +853,12 @@ func _crear_prototipo(
 	var contador_fps := escena_fps.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	contador_fps.name = "ContadorFps"
 	_anadir(prototipo, contador_fps, prototipo)
+
+	var pantalla_completa := escena_pantalla_completa.instantiate(
+		PackedScene.GEN_EDIT_STATE_INSTANCE
+	)
+	pantalla_completa.name = "BotonPantallaCompleta"
+	_anadir(prototipo, pantalla_completa, prototipo)
 
 	prototipo.set(&"inicio", nivel.get_node("InicioJugador"))
 	return prototipo

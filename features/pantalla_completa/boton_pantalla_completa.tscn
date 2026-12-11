@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/pantalla_completa/boton_pantalla_completa.gd" id="1_y7on4"]
+[ext_resource type="Texture2D" path="res://features/pantalla_completa/icono_entrar.svg" id="2_aq14k"]
+[ext_resource type="Texture2D" path="res://features/pantalla_completa/icono_salir.svg" id="3_eutvj"]
+
+[node name="BotonPantallaCompleta" type="CanvasLayer" unique_id=1011621583]
+layer = 10
+script = ExtResource("1_y7on4")
+icono_entrar = ExtResource("2_aq14k")
+icono_salir = ExtResource("3_eutvj")
+
+[node name="Margenes" type="MarginContainer" parent="." unique_id=332666273]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Boton" type="Button" parent="Margenes" unique_id=1104844102]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 0
+focus_mode = 0
+icon = ExtResource("2_aq14k")
+icon_alignment = 1
+expand_icon = true

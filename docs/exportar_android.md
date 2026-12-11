@@ -1,10 +1,10 @@
 # Exportar a Android (prueba, sin firmar para tienda)
 
-Todavía no hay preset de exportación en el repo. Cuando se preparó el prototipo de
-movimiento, el entorno no podía exportar: faltaban las plantillas de exportación
-de Godot 4.7.2 (solo estaban las de 4.6.2) y el Android SDK. Pasos para dejarlo
-listo (según la guía *Exporting for Android* de la doc estable de Godot; revisar si
-la 4.7 cambia versiones):
+Todavía no hay preset de Android en el repo (sí el de web, ver
+`docs/exportar_web.md`; ya activa `import_etc2_astc`, que Android también pide).
+Las plantillas de exportación de Godot 4.7.2 ya están instaladas; falta el
+Android SDK. Pasos para dejarlo listo (según la guía *Exporting for Android* de
+la doc estable de Godot; revisar si la 4.7 cambia versiones):
 
 1. **Plantillas**: Editor > Manage Export Templates > Download and Install
    (deben coincidir con la versión del editor, 4.7.2.stable).

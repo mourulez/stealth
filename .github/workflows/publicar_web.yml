@@ -1,0 +1,93 @@
+# Pasa lint y tests, exporta la versión web y la publica en GitHub Pages
+# (https://mourulez.github.io/stealth/) en cada push a main.
+# Requiere Settings > Pages > Source: "GitHub Actions". Detalles en docs/exportar_web.md.
+name: Publicar versión web
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Un despliegue a la vez; no se cancela uno en curso.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  # Debe coincidir con la versión del editor (docs/exportar_web.md).
+  VERSION_GODOT: 4.7.2
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    env:
+      # herramientas/web.py toma el ejecutable de esta variable.
+      GODOT: ${{ runner.temp }}/godot/godot
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Descargar Godot
+        run: |
+          mkdir -p "$(dirname "$GODOT")"
+          curl -sSfL -o godot.zip "https://github.com/godotengine/godot/releases/download/${VERSION_GODOT}-stable/Godot_v${VERSION_GODOT}-stable_linux.x86_64.zip"
+          unzip -q godot.zip -d "$(dirname "$GODOT")"
+          mv "$(dirname "$GODOT")/Godot_v${VERSION_GODOT}-stable_linux.x86_64" "$GODOT"
+          chmod +x "$GODOT"
+          rm godot.zip
+
+      # El paquete de plantillas pesa ~1,3 GB: se guardan en caché solo las web.
+      - name: Caché de plantillas web
+        id: cache-plantillas
+        uses: actions/cache@v6
+        with:
+          path: ~/.local/share/godot/export_templates/${{ env.VERSION_GODOT }}.stable
+          key: plantillas-web-${{ env.VERSION_GODOT }}
+
+      - name: Descargar plantillas web
+        if: steps.cache-plantillas.outputs.cache-hit != 'true'
+        run: |
+          destino=~/.local/share/godot/export_templates/${VERSION_GODOT}.stable
+          mkdir -p "$destino"
+          curl -sSfL -o plantillas.tpz "https://github.com/godotengine/godot/releases/download/${VERSION_GODOT}-stable/Godot_v${VERSION_GODOT}-stable_export_templates.tpz"
+          unzip -j -o plantillas.tpz 'templates/web_nothreads_*' 'templates/version.txt' -d "$destino"
+          rm plantillas.tpz
+          ls -la "$destino"
+
+      - name: Importar recursos
+        run: '"$GODOT" --headless --path . --import'
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Lint
+        run: |
+          pip install "gdtoolkit==4.*"
+          gdlint core features test herramientas
+          gdformat --check core features test herramientas
+
+      - name: Tests
+        run: '"$GODOT" --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd --ignoreHeadlessMode -a res://test -c'
+
+      - name: Exportar
+        run: python herramientas/web.py --solo-exportar --release
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/web
+
+  desplegar:
+    needs: construir
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - id: despliegue
+        uses: actions/deploy-pages@v5

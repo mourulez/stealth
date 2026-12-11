@@ -43,6 +43,7 @@ Idioma: castellano en todo: conversación, código (nombres de variables, funcio
 - Commitear los `.uid` y `.import`; nunca `.godot/`.
 - Editar `.tscn`/`.tres` a mano solo para cambios triviales; si no, indicar al usuario qué hacer en el editor o generar la escena por código de forma determinista.
 - Renombrar/mover archivos `res://` con cuidado: actualizar todas las referencias (o pedir que se haga desde el editor).
+- Versión web: `python herramientas/web.py` exporta y sirve por HTTPS en la red local para probar en el móvil. Cada push a `main` pasa lint y tests y publica en https://mourulez.github.io/stealth/ (`.github/workflows/publicar_web.yml`). Al cambiar de versión de Godot, actualizar `VERSION_GODOT` en el workflow. Detalles en `docs/exportar_web.md`.
 
 ## Testing
 
