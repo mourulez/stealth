@@ -121,8 +121,11 @@ func golpear() -> Array[Node3D]:
 		consulta.collision_mask = _zona_ataque.collision_mask
 		consulta.exclude = [get_rid()]
 		for resultado: Dictionary in get_world_3d().direct_space_state.intersect_shape(consulta):
-			var cuerpo := resultado["collider"] as Node3D
-			if cuerpo != null and not alcanzados.has(cuerpo):
+			var colisionador: Variant = resultado["collider"]
+			if not colisionador is Node3D:
+				continue
+			var cuerpo: Node3D = colisionador
+			if not alcanzados.has(cuerpo):
 				alcanzados.append(cuerpo)
 	ataco.emit(alcanzados)
 	return alcanzados

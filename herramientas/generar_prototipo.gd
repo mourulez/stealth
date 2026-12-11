@@ -23,9 +23,17 @@ const DIR_CONTROLES := "res://features/controles_tactiles/"
 const DIR_MARCADOR := "res://features/marcador_destino/"
 const DIR_NIVEL := "res://features/niveles/prototipo/"
 
-const RUTA_GLB := "res://assets/personajes/quaternius_ual/ual1/ual1_standard.glb"
-const RUTA_LIBRERIA := "res://assets/personajes/quaternius_ual/ual1/animaciones_ual1.res"
-const LIBRERIA := "ual1"
+const MAT_CUADRICULA_CLARA := "res://addons/csg_blockout/res/materials/mat_grid_light.tres"
+const MAT_CUADRICULA_OSCURA := "res://addons/csg_blockout/res/materials/mat_grid_dark.tres"
+## Cuadrícula atenuada respecto a la del addon, para que no compita con el juego:
+## cuánto más oscuros van los cuadros alternos y qué fracción de su opacidad
+## conservan las líneas.
+const OSCURECER_CUADROS := 0.04
+const OPACIDAD_LINEAS := 0.35
+
+const RUTA_GLB := "res://assets/personajes/quaternius_ual/maniqui_f/maniqui_f.glb"
+const RUTA_LIBRERIA := "res://assets/personajes/quaternius_ual/animaciones_ual.res"
+const LIBRERIA := "ual"
 
 const ALTURA_MURO := 3.0
 const GROSOR_MURO := 0.3
@@ -45,14 +53,16 @@ func _initialize() -> void:
 
 
 func _generar() -> void:
-	var mat_suelo := _material_mate(
-		DIR_NIVEL + "materiales/material_suelo.tres", Color(0.72, 0.74, 0.76)
+	var mat_suelo := _material_cuadricula(
+		DIR_NIVEL + "materiales/material_suelo.tres", Color(0.72, 0.74, 0.76), MAT_CUADRICULA_CLARA
 	)
-	var mat_muro := _material_mate(
-		DIR_NIVEL + "materiales/material_muro.tres", Color(0.27, 0.31, 0.35)
+	var mat_muro := _material_cuadricula(
+		DIR_NIVEL + "materiales/material_muro.tres", Color(0.27, 0.31, 0.35), MAT_CUADRICULA_OSCURA
 	)
-	var mat_cobertura := _material_mate(
-		DIR_NIVEL + "materiales/material_cobertura.tres", Color(0.45, 0.62, 0.82)
+	var mat_cobertura := _material_cuadricula(
+		DIR_NIVEL + "materiales/material_cobertura.tres",
+		Color(0.45, 0.62, 0.82),
+		MAT_CUADRICULA_CLARA
 	)
 	var mat_andar := _material_marcador(
 		DIR_MARCADOR + "material_andar.tres", Color(0.25, 0.85, 1.0)
@@ -156,10 +166,19 @@ func _con_script(nodo: Node, ruta_script: String, nombre: String) -> Node:
 # --- Materiales --------------------------------------------------------------------
 
 
-func _material_mate(ruta: String, color: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.9
+## Material de cuadrícula de CSG Blockout (cuadros de 1 m alineados al mundo, con
+## sublíneas cada 0,5 m) para medir en la greybox. Parte de [param base], un
+## material del addon (líneas oscuras sobre claro o claras sobre oscuro), cambia el
+## color de fondo y atenúa el dibujo ([constant OSCURECER_CUADROS],
+## [constant OPACIDAD_LINEAS]).
+func _material_cuadricula(ruta: String, color: Color, base: String) -> ShaderMaterial:
+	var material := (load(base) as ShaderMaterial).duplicate() as ShaderMaterial
+	material.set_shader_parameter(&"color_a", color)
+	material.set_shader_parameter(&"color_b", color.darkened(OSCURECER_CUADROS))
+	for parametro: StringName in [&"grid_color", &"sub_grid_color"]:
+		var linea: Color = material.get_shader_parameter(parametro)
+		linea.a *= OPACIDAD_LINEAS
+		material.set_shader_parameter(parametro, linea)
 	return _recurso(ruta, material)
 
 
@@ -442,7 +461,10 @@ func _crear_iluminacion(nivel: Node3D) -> void:
 	_anadir(nivel, entorno, nivel)
 	var sol := DirectionalLight3D.new()
 	sol.name = "Sol"
-	sol.rotation_degrees = Vector3(-55.0, 35.0, 0.0)
+	# Sin giro: la luz viene del sur, como la cámara, y las sombras caen rectas
+	# hacia el norte. Con giro, todas las sombras salen en diagonal hacia el mismo
+	# lado y la vista parece torcida.
+	sol.rotation_degrees = Vector3(-55.0, 0.0, 0.0)
 	sol.light_energy = 1.1
 	sol.shadow_enabled = true
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL

@@ -40,3 +40,12 @@ func test_tiene_navmesh_horneado() -> void:
 
 func test_tiene_punto_de_inicio() -> void:
 	assert_object(_nivel.get_node_or_null("InicioJugador")).is_not_null()
+
+
+func test_el_sol_ilumina_desde_arriba_sin_giro() -> void:
+	var sol := _nivel.get_node_or_null("Sol") as DirectionalLight3D
+	assert_object(sol).is_not_null()
+	# La luz viaja hacia -Z local del nodo: debe bajar y no tener componente este-oeste.
+	var direccion := -sol.transform.basis.z
+	assert_float(direccion.y).is_less(-0.5)
+	assert_float(direccion.x).is_equal_approx(0.0, 0.001)

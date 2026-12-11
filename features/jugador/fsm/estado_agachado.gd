@@ -21,7 +21,8 @@ func procesar_fisica(delta: float, intencion: IntencionJugador) -> void:
 		var modo := (
 			IntencionJugador.MODO_ANDAR if ctx.agachado_voluntario else intencion.modo_destino
 		)
-		ctx.fijar_orden(intencion.nuevo_destino, modo)
+		var destino: Vector3 = intencion.nuevo_destino
+		ctx.fijar_orden(destino, modo)
 	if intencion.quiere_agacharse:
 		if not ctx.agachado_voluntario:
 			ctx.agachado_voluntario = true

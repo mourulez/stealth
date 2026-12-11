@@ -1,6 +1,8 @@
 extends GdUnitTestSuite
 ## Hueco con techo a 1,3 m (más bajo que la cápsula de pie, 1,8 m): el jugador
-## lo cruza agachándose solo y se levanta solo al salir.
+## lo cruza agachándose solo y se levanta solo al salir. Los casos [code]_malla[/code]
+## repiten el escenario con obstáculos de caras de una sola cara, como el nivel
+## congelado (CSG), donde la detección del techo no puede suponer volúmenes macizos.
 
 const ALTO_HUECO := 1.3
 ## Túnel a lo largo de Z entre z = -1 y z = 1, de 1,2 m de ancho; muros a los lados.
@@ -13,15 +15,16 @@ const DESTINO := Vector3(0, 0, -4)
 var _e: EscenarioPrueba
 
 
-func before_test() -> void:
-	var obstaculos: Array[AABB] = [TECHO, MURO_OESTE, MURO_ESTE]
-	_e = EscenarioPrueba.crear(obstaculos, INICIO)
-	add_child(_e)
-	await _e.preparar()
-
-
 func after_test() -> void:
 	EscenarioPrueba.liberar(_e)
+
+
+## Monta el túnel con obstáculos de [param forma].
+func _montar(forma: EscenarioPrueba.FormaObstaculo = EscenarioPrueba.FormaObstaculo.CAJA) -> void:
+	var obstaculos: Array[AABB] = [TECHO, MURO_OESTE, MURO_ESTE]
+	_e = EscenarioPrueba.crear(obstaculos, INICIO, 30.0, forma)
+	add_child(_e)
+	await _e.preparar()
 
 
 func _bajo_el_techo() -> bool:
@@ -52,6 +55,16 @@ func _cruzar(maximo: int = 900) -> Dictionary:
 
 
 func test_cruza_agachandose_solo_y_se_levanta_al_salir() -> void:
+	await _montar()
+	await _comprobar_cruza_agachandose_solo()
+
+
+func test_cruza_agachandose_solo_y_se_levanta_al_salir_malla() -> void:
+	await _montar(EscenarioPrueba.FormaObstaculo.MALLA)
+	await _comprobar_cruza_agachandose_solo()
+
+
+func _comprobar_cruza_agachandose_solo() -> void:
 	_e.ordenar(DESTINO)
 	var datos: Dictionary = await _cruzar()
 	assert_bool(datos["agachado_bajo_techo"]).is_true()
@@ -61,6 +74,7 @@ func test_cruza_agachandose_solo_y_se_levanta_al_salir() -> void:
 
 
 func test_agachado_por_eleccion_sigue_agachado_al_salir() -> void:
+	await _montar()
 	_e.pulsar(EntradaJugador.ACCION_AGACHARSE)
 	await _e.frames(1)
 	_e.ordenar(DESTINO)
@@ -71,6 +85,16 @@ func test_agachado_por_eleccion_sigue_agachado_al_salir() -> void:
 
 
 func test_corriendo_va_a_velocidad_de_agachado_bajo_el_techo_y_de_correr_al_salir() -> void:
+	await _montar()
+	await _comprobar_corriendo()
+
+
+func test_corriendo_va_a_velocidad_de_agachado_bajo_el_techo_y_de_correr_al_salir_malla() -> void:
+	await _montar(EscenarioPrueba.FormaObstaculo.MALLA)
+	await _comprobar_corriendo()
+
+
+func _comprobar_corriendo() -> void:
 	_e.ordenar(Vector3(0, 0, -10), IntencionJugador.MODO_CORRER)
 	var datos: Dictionary = await _cruzar()
 	var parametros := _e.jugador.parametros
@@ -79,6 +103,16 @@ func test_corriendo_va_a_velocidad_de_agachado_bajo_el_techo_y_de_correr_al_sali
 
 
 func test_no_se_puede_levantar_debajo_del_techo() -> void:
+	await _montar()
+	await _comprobar_no_se_levanta_debajo()
+
+
+func test_no_se_puede_levantar_debajo_del_techo_malla() -> void:
+	await _montar(EscenarioPrueba.FormaObstaculo.MALLA)
+	await _comprobar_no_se_levanta_debajo()
+
+
+func _comprobar_no_se_levanta_debajo() -> void:
 	_e.ordenar(Vector3(0, 0, 0))
 	var llego := await _e.esperar(
 		func() -> bool: return _bajo_el_techo() and _e.jugador.velocidad_horizontal() == 0.0

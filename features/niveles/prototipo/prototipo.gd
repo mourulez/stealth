@@ -35,6 +35,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 func _al_cambiar_orden(destino: Variant, modo: StringName) -> void:
 	_camara.fijar_destino(destino)
 	if destino is Vector3:
-		_marcador.mostrar(destino as Vector3, modo)
+		var punto: Vector3 = destino
+		_marcador.mostrar(punto, modo)
 	else:
 		_marcador.ocultar()

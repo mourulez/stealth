@@ -60,7 +60,8 @@ func _procesar_ordenes_de_pie(intencion: IntencionJugador) -> bool:
 	if intencion.cancelar_destino:
 		ctx.limpiar_orden()
 	if intencion.tiene_destino_nuevo():
-		ctx.fijar_orden(intencion.nuevo_destino, intencion.modo_destino)
+		var destino: Vector3 = intencion.nuevo_destino
+		ctx.fijar_orden(destino, intencion.modo_destino)
 	if intencion.quiere_agacharse:
 		ctx.agachado_voluntario = true
 		_transicionar(AGACHADO)

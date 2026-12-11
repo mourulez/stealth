@@ -82,7 +82,8 @@ func tocar_en(posicion: Vector2) -> void:
 	)
 	if not destino is Vector3:
 		return
-	var tipo := detector.registrar_toque(posicion, reloj.call())
+	var ahora: float = reloj.call()
+	var tipo := detector.registrar_toque(posicion, ahora)
 	var modo := (
 		IntencionJugador.MODO_CORRER
 		if tipo == DetectorToques.Tipo.DOBLE
@@ -148,7 +149,9 @@ func _empezar_pellizco() -> void:
 	if anterior.is_empty():
 		cancelacion_ordenada.emit()
 	else:
-		destino_ordenado.emit(anterior["destino"] as Vector3, anterior["modo"] as StringName)
+		var destino: Vector3 = anterior["destino"]
+		var modo: StringName = anterior["modo"]
+		destino_ordenado.emit(destino, modo)
 
 
 func _registrar_orden(orden: Dictionary) -> void:
@@ -160,7 +163,9 @@ func _distancia_entre_dos_primeros() -> float:
 	var posiciones := _toques.values()
 	if posiciones.size() < 2:
 		return 0.0
-	return (posiciones[0] as Vector2).distance_to(posiciones[1] as Vector2)
+	var primera: Vector2 = posiciones[0]
+	var segunda: Vector2 = posiciones[1]
+	return primera.distance_to(segunda)
 
 
 func _toca_jugador(posicion: Vector2) -> bool:

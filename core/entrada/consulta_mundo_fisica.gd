@@ -20,9 +20,13 @@ func lanzar_rayo(desde: Vector3, hasta: Vector3) -> Dictionary:
 	var impacto := _mundo.direct_space_state.intersect_ray(consulta)
 	if impacto.is_empty():
 		return {}
-	var colisionador := impacto["collider"] as CollisionObject3D
-	var es_suelo := colisionador != null and (colisionador.collision_layer & _capa_suelo) != 0
-	return {"posicion": impacto["position"] as Vector3, "es_suelo": es_suelo}
+	var es_suelo := false
+	var colisionador: Variant = impacto["collider"]
+	if colisionador is CollisionObject3D:
+		var objeto: CollisionObject3D = colisionador
+		es_suelo = (objeto.collision_layer & _capa_suelo) != 0
+	var posicion: Vector3 = impacto["position"]
+	return {"posicion": posicion, "es_suelo": es_suelo}
 
 
 func punto_navegable_cercano(punto: Vector3) -> Vector3:

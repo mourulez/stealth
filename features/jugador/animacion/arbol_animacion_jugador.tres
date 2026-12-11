@@ -1,10 +1,10 @@
 [gd_resource type="AnimationNodeStateMachine" format=3 uid="uid://ytdsioexhdw1"]
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_r2v3m"]
-animation = &"ual1/Crouch_Idle"
+animation = &"ual/Crouch_Idle"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_dnml8"]
-animation = &"ual1/Crouch_Fwd"
+animation = &"ual/Crouch_Fwd"
 
 [sub_resource type="AnimationNodeBlendSpace1D" id="AnimationNodeBlendSpace1D_tqv7p"]
 min_space = 0.0
@@ -16,7 +16,7 @@ blend_point_1/pos = 1.0
 blend_point_1/name = &"andando"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_0bm3f"]
-animation = &"ual1/Punch_Jab"
+animation = &"ual/Punch_Jab"
 use_custom_timeline = true
 timeline_length = 0.45
 stretch_time_scale = true
@@ -24,13 +24,13 @@ start_offset = 0.0
 loop_mode = 0
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_hqhjd"]
-animation = &"ual1/Idle"
+animation = &"ual/Idle"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_h2ecq"]
-animation = &"ual1/Walk"
+animation = &"ual/Walk"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_3ylii"]
-animation = &"ual1/Sprint"
+animation = &"ual/Sprint"
 
 [sub_resource type="AnimationNodeBlendSpace1D" id="AnimationNodeBlendSpace1D_fntnx"]
 min_space = 0.0
@@ -45,7 +45,7 @@ blend_point_2/pos = 1.0
 blend_point_2/name = &"correr"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_2cean"]
-animation = &"ual1/Death01"
+animation = &"ual/Death01"
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_wtvon"]
 advance_mode = 2

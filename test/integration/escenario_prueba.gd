@@ -14,6 +14,10 @@ extends Node3D
 ## Emitido al final de cada tick físico, después de todos los demás nodos.
 signal tick_completado
 
+## Cómo se construye cada obstáculo: caja maciza ([BoxShape3D]) o malla de caras
+## de una sola cara ([ConcavePolygonShape3D]), como las del nivel congelado.
+enum FormaObstaculo { CAJA, MALLA }
+
 const ESCENA_JUGADOR := preload("res://features/jugador/jugador.tscn")
 const CAPA_MUNDO := 1
 const CAPA_SUELO := 2
@@ -25,47 +29,66 @@ var entrada: EntradaJugador
 var region: NavigationRegion3D
 
 var _pulsaciones: Dictionary[StringName, bool] = {}
+## False si el navmesh ya viene horneado (nivel real).
+var _hornear: bool = true
 
 
-## Crea el escenario con suelo de [param tamano_suelo] m y las cajas de
-## [param obstaculos] (AABB en metros, capa mundo). El jugador sale en [param inicio].
+func _init() -> void:
+	name = "EscenarioPrueba"
+	process_physics_priority = PRIORIDAD_FIN_DE_TICK
+
+
+## Crea el escenario con suelo de [param tamano_suelo] m y los obstáculos de
+## [param obstaculos] (AABB en metros, capa mundo), construidos según
+## [param forma]. El jugador sale en [param inicio].
 static func crear(
-	obstaculos: Array[AABB], inicio: Vector3, tamano_suelo: float = 30.0
+	obstaculos: Array[AABB],
+	inicio: Vector3,
+	tamano_suelo: float = 30.0,
+	forma: FormaObstaculo = FormaObstaculo.CAJA,
 ) -> EscenarioPrueba:
 	var escenario := EscenarioPrueba.new()
-	escenario.name = "EscenarioPrueba"
-	escenario.process_physics_priority = PRIORIDAD_FIN_DE_TICK
 	escenario.region = NavigationRegion3D.new()
 	escenario.region.name = "Navegacion"
 	escenario.region.navigation_mesh = _navmesh()
 	escenario.add_child(escenario.region)
 	var mitad := tamano_suelo * 0.5
-	_caja(
+	_obstaculo(
 		escenario.region,
 		AABB(Vector3(-mitad, -0.2, -mitad), Vector3(tamano_suelo, 0.2, tamano_suelo)),
-		CAPA_SUELO
+		CAPA_SUELO,
+		FormaObstaculo.CAJA
 	)
 	for obstaculo: AABB in obstaculos:
-		_caja(escenario.region, obstaculo, CAPA_MUNDO)
-
-	escenario.entrada = EntradaJugador.new()
-	escenario.entrada.name = "EntradaJugador"
-	escenario.entrada.lector_accion = escenario._leer_accion
-	escenario.add_child(escenario.entrada)
-
-	escenario.jugador = ESCENA_JUGADOR.instantiate()
-	escenario.jugador.entrada = escenario.entrada
-	escenario.jugador.position = inicio
-	escenario.add_child(escenario.jugador)
+		_obstaculo(escenario.region, obstaculo, CAPA_MUNDO, forma)
+	escenario._anadir_jugador(inicio)
 	return escenario
 
 
-## Hornea el navmesh (ya en el árbol) y espera a que el mapa de navegación lo
-## incluya (ver [method esperar_navegacion]).
+## Crea el escenario sobre un nivel real ([param nivel], con su navmesh ya
+## horneado). El jugador sale en [param inicio].
+static func crear_en_nivel(nivel: PackedScene, inicio: Vector3) -> EscenarioPrueba:
+	var escenario := EscenarioPrueba.new()
+	var instancia := nivel.instantiate()
+	escenario.add_child(instancia)
+	var regiones := instancia.find_children("*", "NavigationRegion3D", true, false)
+	assert(regiones.size() == 1, "El nivel debe tener una sola región de navegación")
+	escenario.region = regiones[0]
+	escenario._hornear = false
+	escenario._anadir_jugador(inicio)
+	return escenario
+
+
+## Hornea el navmesh si hace falta (ya en el árbol) y espera a que el mapa de
+## navegación lo incluya (ver [method esperar_navegacion]).
 func preparar() -> void:
 	var mapa := get_world_3d().navigation_map
 	var iteracion_inicial := NavigationServer3D.map_get_iteration_id(mapa)
-	region.bake_navigation_mesh(false)
+	if _hornear:
+		region.bake_navigation_mesh(false)
+	else:
+		# La región ya tiene navmesh: basta con que el mapa haya sincronizado una vez.
+		iteracion_inicial = 0
 	var listo := await esperar_navegacion(
 		get_tree(), mapa, jugador.global_position, iteracion_inicial
 	)
@@ -134,6 +157,17 @@ func _physics_process(_delta: float) -> void:
 	tick_completado.emit()
 
 
+func _anadir_jugador(inicio: Vector3) -> void:
+	entrada = EntradaJugador.new()
+	entrada.name = "EntradaJugador"
+	entrada.lector_accion = _leer_accion
+	add_child(entrada)
+	jugador = ESCENA_JUGADOR.instantiate()
+	jugador.entrada = entrada
+	jugador.position = inicio
+	add_child(jugador)
+
+
 func _leer_accion(accion: StringName) -> bool:
 	return _pulsaciones.erase(accion)
 
@@ -151,14 +185,21 @@ static func _navmesh() -> NavigationMesh:
 	return navmesh
 
 
-static func _caja(padre: Node, caja: AABB, capa: int) -> void:
+static func _obstaculo(padre: Node, caja: AABB, capa: int, forma: FormaObstaculo) -> void:
 	var cuerpo := StaticBody3D.new()
 	cuerpo.collision_layer = capa
 	cuerpo.collision_mask = 0
 	cuerpo.position = caja.get_center()
-	var forma := CollisionShape3D.new()
-	var caja_forma := BoxShape3D.new()
-	caja_forma.size = caja.size
-	forma.shape = caja_forma
-	cuerpo.add_child(forma)
+	var colision := CollisionShape3D.new()
+	if forma == FormaObstaculo.MALLA:
+		var malla := BoxMesh.new()
+		malla.size = caja.size
+		var caras := ConcavePolygonShape3D.new()
+		caras.set_faces(malla.get_faces())
+		colision.shape = caras
+	else:
+		var caja_forma := BoxShape3D.new()
+		caja_forma.size = caja.size
+		colision.shape = caja_forma
+	cuerpo.add_child(colision)
 	padre.add_child(cuerpo)

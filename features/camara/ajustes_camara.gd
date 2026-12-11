@@ -2,8 +2,9 @@ class_name AjustesCamara
 extends Resource
 ## Tuning de [CamaraSeguimiento]. Valores de juego en [code]ajustes_camara.tres[/code].
 
-## Grados de campo de visión vertical.
-@export_range(10.0, 90.0) var fov: float = 40.0
+## Grados de campo de visión vertical. Bajo (teleobjetivo) para que los muros
+## converjan poco hacia el punto de fuga y la vista no parezca torcida.
+@export_range(10.0, 90.0) var fov: float = 30.0
 ## Grados de inclinación hacia abajo (0 horizontal, 90 cenital).
 @export_range(10.0, 89.0) var inclinacion: float = 55.0
 ## Grados de giro fijo alrededor del eje vertical. 0: el norte del nivel (-Z) arriba.
@@ -12,8 +13,8 @@ extends Resource
 @export_group("Distancia y zoom")
 ## Metros del foco a la cámara al empezar.
 @export var distancia_inicial: float = 25.0
-@export var distancia_minima: float = 15.0
-@export var distancia_maxima: float = 40.0
+@export var distancia_minima: float = 20.0
+@export var distancia_maxima: float = 54.0
 ## Segundos (constante de tiempo) del suavizado del zoom.
 @export var suavizado_zoom: float = 0.1
 

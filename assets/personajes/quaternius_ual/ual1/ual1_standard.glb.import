@@ -42,7 +42,8 @@ materials/extract_path=""
 _subresources={
 "nodes": {
 "PATH:Rig/Skeleton3D": {
-"retarget/bone_map": Resource("res://assets/personajes/quaternius_ual/mapa_huesos_ual.tres")
+"retarget/bone_map": Resource("res://assets/personajes/quaternius_ual/mapa_huesos_ual1.tres"),
+"retarget/remove_tracks/unmapped_bones": false
 }
 }
 }

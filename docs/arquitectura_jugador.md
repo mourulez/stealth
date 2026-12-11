@@ -52,6 +52,14 @@ sustituye a la anterior y se obedece en el mismo frame físico.
   jugador agachado, así que incluye huecos bajos; el `DetectorTecho` decide
   agacharse al entrar y levantarse al salir. Se distingue agachado voluntario de
   automático: si era voluntario, sigue agachado al salir.
+- **Sondas del `DetectorTecho` desde espacio libre**: las colisiones del nivel
+  congelado son `ConcavePolygonShape3D`, caras de una sola cara que no se ven
+  desde dentro del volumen. Por eso ninguna sonda puede empezar dentro de un
+  obstáculo: la alta es una losa fina que sube desde encima de la cabeza
+  agachada hasta la altura de pie (encuentra la cara inferior del techo por
+  delante) y la baja, un rayo a media altura, descarta muros antes. Los tests
+  del hueco se repiten con obstáculos de malla y el conducto del nivel real
+  tiene su propio test.
 - Frenada: al acercarse al destino la velocidad baja con `frenada_anticipada`
   (sin pasar de `velocidad_minima_llegada`); al cambiar de rumbo o reducir
   velocidad se usa la deceleración, nunca la aceleración.
@@ -65,22 +73,32 @@ correr 1, por velocidad horizontal), `agachado` (BlendSpace1D quieto / andando),
 *root motion*: el movimiento lo manda el `CharacterBody3D`. Clips y retarget en
 [assets/quaternius_ual.md](assets/quaternius_ual.md).
 
-UAL 2 Standard aún no está en el proyecto (pendiente del zip). Según el visor
-oficial de Quaternius (dic 2026) trae 42 clips gratis: Chest_Open, ClimbUp_1m_RM,
-Consume, Farm_Harvest, Farm_PlantSeed, Farm_Watering, Hit_Knockback,
-Hit_Knockback_RM, Idle_FoldArms, Idle_Lantern, Idle_No, Idle_Rail,
-Idle_Rail_Call, Idle_Shield, Idle_Shield_Break, Idle_TalkingPhone, LayToIdle,
-Melee_Hook, Melee_Hook_Rec, NinjaJump_Idle, NinjaJump_Start, NinjaJump_Land,
-OverhandThrow, Shield_Dash_RM, Shield_OneShot, Slide, Slide_Start, Slide_Exit,
-Sword_Block, Sword_Dash_RM, Sword_Regular_A, Sword_Regular_A_Rec,
-Sword_Regular_B, Sword_Regular_B_Rec, Sword_Regular_C, Sword_Regular_Combo,
-TreeChopping, Walk_Carry, Yes, Zombie_Idle, Zombie_Scratch, Zombie_Walk_Fwd.
-Al importarlo: comprobar esta lista, que comparte esqueleto con UAL 1 y añadirlo
-a `extraer_animaciones_ual.gd`. `Melee_Hook` es alternativa al ataque.
+### Personajes y clips
 
-Clips útiles para specs futuras: OverhandThrow (lanzar para distraer),
-Hit_Chest / Hit_Head / Hit_Knockback, Roll, Slide, ClimbUp_1m_RM, Interact,
-PickUp_Table, Push, Pistol_*, LayToIdle.
+- **Jugadora: maniquí femenino** de UAL 2 (`maniqui_f/maniqui_f.glb`).
+  **Enemigos: maniquí masculino** (el de UAL 1/UAL 2, misma malla). El color de
+  los materiales de Quaternius ya los distingue (morado / naranja).
+- UAL 1 (Rigify) y UAL 2 (nombres estilo Unreal) son el mismo esqueleto con
+  otros nombres; el maniquí femenino comparte rig con UAL 2 y solo cambia de
+  proporciones. Todo se retargetea a `SkeletonProfileHumanoid` y las pistas
+  quedan como `%GeneralSkeleton:<hueso>`, así que **cualquier clip vale para
+  cualquier modelo** sin depender de la jerarquía del GLB.
+- Una sola librería, `animaciones_ual.res` (prefijo `ual/`), con los clips que
+  usa el juego de ambas fuentes. Se regenera con `extraer_animaciones_ual.gd`;
+  para usar un clip nuevo se añade a su lista `CLIPS_USADOS_*`.
+- `test/integration/retarget_ual_test.gd` garantiza que las pistas del jugador
+  resuelven en su modelo y que cada clip da la misma pose en el maniquí
+  femenino y en el masculino.
+- Para los enemigos, instanciar `ual1_standard.glb` trae dentro un
+  `AnimationPlayer` con sus 46 clips (memoria de sobra en móvil). Al crear el
+  enemigo, valorar importar una copia solo con la malla (`animation/import`
+  desactivado), como ya ocurre con el maniquí femenino.
+
+Clips útiles para specs futuras: `Melee_Hook` (+ `_Rec`, ya en la librería:
+alternativa al ataque), OverhandThrow (lanzar para distraer), Hit_Chest /
+Hit_Head / Hit_Knockback, Roll, Slide, ClimbUp_1m (en el GLB sin root motion;
+la variante `_RM` no se importa), Interact, PickUp_Table, Push, Pistol_*,
+LayToIdle.
 
 ## Controles
 
@@ -107,6 +125,10 @@ Perspectiva, ángulo y yaw fijos (el mapa siempre se lee igual), elevada y lejan
 para ver mucho terreno: con *click and go* se decide adónde ir mirando la
 pantalla. Sigue al jugador con suavizado corto y adelanta la vista hacia el
 destino marcado, con tope. El zoom cambia solo la distancia, entre sus límites.
+FOV bajo (30°, casi teleobjetivo) para que los muros converjan poco hacia el
+punto de fuga, y sol sin giro (luz desde el sur, sombras rectas hacia el norte):
+con FOV amplio o sombras en diagonal la vista parece torcida. La proyección
+ortográfica quita toda convergencia pero aplana demasiado la escena.
 Orientación de pantalla horizontal con sensor. Pendiente para otra spec: desplazar
 la cámara libremente con dos dedos y tratar la oclusión.
 

@@ -57,4 +57,7 @@ static func mezcla_locomocion(velocidad: float, parametros: ParametrosJugador) -
 func _reproduccion() -> AnimationNodeStateMachinePlayback:
 	if _arbol == null:
 		return null
-	return _arbol.get(PARAMETRO_PLAYBACK) as AnimationNodeStateMachinePlayback
+	var reproduccion: Variant = _arbol.get(PARAMETRO_PLAYBACK)
+	if reproduccion is AnimationNodeStateMachinePlayback:
+		return reproduccion
+	return null

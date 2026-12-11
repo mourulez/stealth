@@ -39,6 +39,14 @@ inicio).
 
 Regla: no commitear un nivel con nodos CSG vivos ni con el navmesh sin rehornear.
 
+Materiales de la greybox: suelo, muro y cobertura usan el shader de cuadrícula de
+CSG Blockout (`grid_triplanar.gdshader`), duplicado de `mat_grid_light` /
+`mat_grid_dark` con nuestro color de fondo y el dibujo atenuado (cuadros alternos
+un 4 % más oscuros y líneas al 35 % de su opacidad; constantes `OSCURECER_CUADROS`
+y `OPACIDAD_LINEAS` del generador). Cuadros de 1 m alineados al mundo y sublíneas
+cada 0,5 m, también en paredes: sirven para medir distancias y alturas a ojo,
+aunque las piezas se redimensionen o recorten.
+
 ## Regenerar el prototipo desde código
 
 `herramientas/generar_prototipo.gd` crea de forma determinista los recursos y
