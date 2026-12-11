@@ -10,6 +10,7 @@
 [ext_resource type="Resource" path="res://features/jugador/parametros_jugador.tres" id="8_1dbv0"]
 [ext_resource type="PackedScene" path="res://features/marcador_destino/marcador_destino.tscn" id="9_2mjnn"]
 [ext_resource type="PackedScene" path="res://features/controles_tactiles/interfaz_tactil.tscn" id="10_laytq"]
+[ext_resource type="PackedScene" path="res://features/depuracion/contador_fps.tscn" id="11_fps01"]
 
 [node name="Prototipo" type="Node3D" unique_id=1124618675 node_paths=PackedStringArray("inicio")]
 script = ExtResource("1_73eqb")
@@ -43,3 +44,5 @@ parametros = ExtResource("8_1dbv0")
 unique_name_in_owner = true
 
 [node name="InterfazTactil" parent="." unique_id=1905342009 instance=ExtResource("10_laytq")]
+
+[node name="ContadorFps" parent="." unique_id=1739205118 instance=ExtResource("11_fps01")]

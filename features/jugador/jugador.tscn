@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://features/jugador/jugador.gd" id="1_wtd3v"]
 [ext_resource type="Resource" path="res://features/jugador/parametros_jugador.tres" id="2_1m8y4"]
 [ext_resource type="PackedScene" path="res://assets/personajes/quaternius_ual/maniqui_f/maniqui_f.glb" id="3_khpuc"]
+[ext_resource type="Script" path="res://core/graficos/silueta_oculta.gd" id="4_1m8y4"]
 [ext_resource type="AnimationLibrary" path="res://assets/personajes/quaternius_ual/animaciones_ual.res" id="4_tdph6"]
 [ext_resource type="AnimationNodeStateMachine" path="res://features/jugador/animacion/arbol_animacion_jugador.tres" id="5_oql64"]
 [ext_resource type="Script" path="res://features/jugador/detector_techo.gd" id="6_wlguo"]
@@ -36,6 +37,11 @@ shape = SubResource("CapsuleShape3D_ws3cc")
 unique_name_in_owner = true
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)
 
+[node name="SiluetaOculta" type="Node" parent="." unique_id=1798852281 node_paths=PackedStringArray("modelo")]
+unique_name_in_owner = true
+script = ExtResource("4_1m8y4")
+modelo = NodePath("../Modelo")
+
 [node name="Animaciones" type="AnimationPlayer" parent="." unique_id=365750959]
 unique_name_in_owner = true
 root_node = NodePath("../Modelo")
@@ -45,8 +51,10 @@ libraries/ual = ExtResource("4_tdph6")
 unique_name_in_owner = true
 tree_root = ExtResource("5_oql64")
 anim_player = NodePath("../Animaciones")
-parameters/agachado/blend_position = 0.0
-parameters/locomocion/blend_position = 0.0
+parameters/agachado/mezcla/blend_position = 0.0
+parameters/agachado/ritmo/scale = 1.0
+parameters/locomocion/mezcla/blend_position = 0.0
+parameters/locomocion/ritmo/scale = 1.0
 
 [node name="AgenteNavegacion" type="NavigationAgent3D" parent="." unique_id=161457002]
 unique_name_in_owner = true

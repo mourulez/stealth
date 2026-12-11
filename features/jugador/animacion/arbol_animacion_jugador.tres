@@ -1,4 +1,4 @@
-[gd_resource type="AnimationNodeStateMachine" format=3 uid="uid://ytdsioexhdw1"]
+[gd_resource type="AnimationNodeStateMachine" format=3]
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_r2v3m"]
 animation = &"ual/Crouch_Idle"
@@ -15,7 +15,17 @@ blend_point_1/node = SubResource("AnimationNodeAnimation_dnml8")
 blend_point_1/pos = 1.0
 blend_point_1/name = &"andando"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_0bm3f"]
+[sub_resource type="AnimationNodeTimeScale" id="AnimationNodeTimeScale_0bm3f"]
+
+[sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_hqhjd"]
+nodes/output/position = Vector2(450, 0)
+nodes/mezcla/node = SubResource("AnimationNodeBlendSpace1D_tqv7p")
+nodes/mezcla/position = Vector2(0, 0)
+nodes/ritmo/node = SubResource("AnimationNodeTimeScale_0bm3f")
+nodes/ritmo/position = Vector2(250, 0)
+node_connections = [&"output", 0, &"ritmo", &"ritmo", 0, &"mezcla"]
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_h2ecq"]
 animation = &"ual/Punch_Jab"
 use_custom_timeline = true
 timeline_length = 0.45
@@ -23,44 +33,43 @@ stretch_time_scale = true
 start_offset = 0.0
 loop_mode = 0
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_hqhjd"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_3ylii"]
 animation = &"ual/Idle"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_h2ecq"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_fntnx"]
 animation = &"ual/Walk"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_3ylii"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_2cean"]
 animation = &"ual/Sprint"
 
-[sub_resource type="AnimationNodeBlendSpace1D" id="AnimationNodeBlendSpace1D_fntnx"]
+[sub_resource type="AnimationNodeBlendSpace1D" id="AnimationNodeBlendSpace1D_wtvon"]
 min_space = 0.0
-blend_point_0/node = SubResource("AnimationNodeAnimation_hqhjd")
+sync_mode = 2
+blend_point_0/node = SubResource("AnimationNodeAnimation_3ylii")
 blend_point_0/pos = 0.0
 blend_point_0/name = &"reposo"
-blend_point_1/node = SubResource("AnimationNodeAnimation_h2ecq")
+blend_point_1/node = SubResource("AnimationNodeAnimation_fntnx")
 blend_point_1/pos = 0.5
 blend_point_1/name = &"andar"
-blend_point_2/node = SubResource("AnimationNodeAnimation_3ylii")
+blend_point_2/node = SubResource("AnimationNodeAnimation_2cean")
 blend_point_2/pos = 1.0
 blend_point_2/name = &"correr"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_2cean"]
+[sub_resource type="AnimationNodeTimeScale" id="AnimationNodeTimeScale_wve0u"]
+
+[sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_gv86k"]
+nodes/output/position = Vector2(450, 0)
+nodes/mezcla/node = SubResource("AnimationNodeBlendSpace1D_wtvon")
+nodes/mezcla/position = Vector2(0, 0)
+nodes/ritmo/node = SubResource("AnimationNodeTimeScale_wve0u")
+nodes/ritmo/position = Vector2(250, 0)
+node_connections = [&"output", 0, &"ritmo", &"ritmo", 0, &"mezcla"]
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_4c64t"]
 animation = &"ual/Death01"
 
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_wtvon"]
-advance_mode = 2
-
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_wve0u"]
-xfade_time = 0.1
-
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_gv86k"]
-xfade_time = 0.1
-
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_4c64t"]
-xfade_time = 0.1
-
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_tlu5f"]
-xfade_time = 0.1
+advance_mode = 2
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_48bx5"]
 xfade_time = 0.1
@@ -77,13 +86,25 @@ xfade_time = 0.1
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_4xty0"]
 xfade_time = 0.1
 
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_tubw7"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_w5unc"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_0shm4"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_01ja5"]
+xfade_time = 0.1
+
 [resource]
-states/agachado/node = SubResource("AnimationNodeBlendSpace1D_tqv7p")
+states/agachado/node = SubResource("AnimationNodeBlendTree_hqhjd")
 states/agachado/position = Vector2(300, 300)
-states/atacar/node = SubResource("AnimationNodeAnimation_0bm3f")
+states/atacar/node = SubResource("AnimationNodeAnimation_h2ecq")
 states/atacar/position = Vector2(600, 200)
-states/locomocion/node = SubResource("AnimationNodeBlendSpace1D_fntnx")
+states/locomocion/node = SubResource("AnimationNodeBlendTree_gv86k")
 states/locomocion/position = Vector2(300, 100)
-states/morir/node = SubResource("AnimationNodeAnimation_2cean")
+states/morir/node = SubResource("AnimationNodeAnimation_4c64t")
 states/morir/position = Vector2(900, 200)
-transitions = ["Start", "locomocion", SubResource("AnimationNodeStateMachineTransition_wtvon"), "locomocion", "agachado", SubResource("AnimationNodeStateMachineTransition_wve0u"), "locomocion", "atacar", SubResource("AnimationNodeStateMachineTransition_gv86k"), "locomocion", "morir", SubResource("AnimationNodeStateMachineTransition_4c64t"), "agachado", "locomocion", SubResource("AnimationNodeStateMachineTransition_tlu5f"), "agachado", "atacar", SubResource("AnimationNodeStateMachineTransition_48bx5"), "agachado", "morir", SubResource("AnimationNodeStateMachineTransition_vhbxa"), "atacar", "locomocion", SubResource("AnimationNodeStateMachineTransition_q5yda"), "atacar", "agachado", SubResource("AnimationNodeStateMachineTransition_htg6c"), "atacar", "morir", SubResource("AnimationNodeStateMachineTransition_4xty0")]
+transitions = ["Start", "locomocion", SubResource("AnimationNodeStateMachineTransition_tlu5f"), "locomocion", "agachado", SubResource("AnimationNodeStateMachineTransition_48bx5"), "locomocion", "atacar", SubResource("AnimationNodeStateMachineTransition_vhbxa"), "locomocion", "morir", SubResource("AnimationNodeStateMachineTransition_q5yda"), "agachado", "locomocion", SubResource("AnimationNodeStateMachineTransition_htg6c"), "agachado", "atacar", SubResource("AnimationNodeStateMachineTransition_4xty0"), "agachado", "morir", SubResource("AnimationNodeStateMachineTransition_tubw7"), "atacar", "locomocion", SubResource("AnimationNodeStateMachineTransition_w5unc"), "atacar", "agachado", SubResource("AnimationNodeStateMachineTransition_0shm4"), "atacar", "morir", SubResource("AnimationNodeStateMachineTransition_01ja5")]

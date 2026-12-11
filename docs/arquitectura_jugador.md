@@ -16,7 +16,7 @@ Hotline Miami en 3D.
 |---|---|---|
 | `EntradaMundo` | Recoge toques y clics en `_unhandled_input` (la interfaz se queda antes los suyos) y emite órdenes y zoom. | `features/controles_tactiles/` |
 | `DetectorToques` | Lógica pura: toque simple o doble, con el tiempo inyectado. | `core/entrada/` |
-| `SelectorDestino` | Rayo desde la cámara: solo hay destino si el primer impacto es suelo navegable y hay navmesh cerca. | `core/entrada/` |
+| `SelectorDestino` | Rayo desde la cámara: atraviesa lo que no es suelo y da destino en el primer suelo bajo el cursor (aunque lo tape la geometría) si hay navmesh cerca. | `core/entrada/` |
 | `EntradaJugador` | Convierte órdenes y acciones del `InputMap` en una `IntencionJugador` por frame. | `core/entrada/` |
 | `MaquinaEstados` + estados | Autoridad del estado. Valida transiciones con una tabla. | `features/jugador/fsm/` |
 | `Jugador` | API física (`aplicar_movimiento`, `girar_hacia`, `matar`, `golpear`), gravedad y `move_and_slide`. Emite `estado_cambiado`, `orden_cambiada`, `murio`, `ataco`. | `features/jugador/` |
@@ -24,6 +24,7 @@ Hotline Miami en 3D.
 | `DetectorTecho` | ¿Cabe de pie? ¿Hay techo bajo delante en la ruta? | `features/jugador/` |
 | `ControlAnimacionJugador` | Adaptador al `AnimationTree` (`viajar_a`, mezclas). El árbol solo refleja; nunca se lee estado de juego de él. | `features/jugador/animacion/` |
 | `CamaraSeguimiento` | Sigue a un objetivo inyectado; posición calculada en funciones estáticas puras. | `features/camara/` |
+| `SiluetaOculta` | Silueta de un solo tono del `modelo` inyectado por delante de lo que lo tapa: stencil en dos pasadas (el material marca donde se ve; `silueta_oculta.gdshader` pinta donde no y marca al pintar). Trabaja sobre copias de sus materiales. El anillo del destino usa lo mismo en sus materiales. | `core/graficos/` |
 
 Los estados reciben sus dependencias de la máquina (contexto inyectado), nunca con
 `get_parent()`. Todo lo que tiene lógica se testea con dobles en `test/dobles/`.
@@ -72,6 +73,28 @@ correr 1, por velocidad horizontal), `agachado` (BlendSpace1D quieto / andando),
 `atacar` y `morir`; transiciones con *xfade* `tiempo_mezcla`. Locomoción sin
 *root motion*: el movimiento lo manda el `CharacterBody3D`. Clips y retarget en
 [assets/quaternius_ual.md](assets/quaternius_ual.md).
+
+### Ritmo proporcional a la velocidad
+
+Los clips de UAL vienen en el sitio y se reproducen a ritmo fijo; su velocidad
+natural medida en los pies es Walk ≈0,95 m/s, Sprint ≈3,6 m/s, Crouch_Fwd
+≈0,53 m/s (Jog_Fwd ≈2,55 m/s). Para que subir la velocidad del cuerpo no haga
+patinar más los pies, `locomocion` y `agachado` son `AnimationNodeBlendTree` con
+`mezcla` (el BlendSpace1D) → `ritmo` (`AnimationNodeTimeScale`):
+
+- Cada clip va a ritmo 1 a su *velocidad de referencia* (`referencia_andar`,
+  `referencia_correr`, `referencia_agachado` en `ParametrosJugador`) y escala
+  linealmente con la velocidad real. Bajar las referencias hacia la velocidad
+  natural del clip reduce el patinaje a costa de un paso más rápido.
+- `ritmo_locomocion(v)`: de 0 a `velocidad_andar` va de 1 (el Idle no se
+  acelera) a `velocidad_andar / referencia_andar`; de andar a correr,
+  `v / lerp(referencia_andar, referencia_correr, t)`, continuo en andar.
+  `ritmo_agachado(v)` igual, de 1 a `velocidad_agachado / referencia_agachado`.
+  Cálculo puro y estático en `ControlAnimacionJugador`; los estados llaman a
+  `reflejar_locomocion` / `reflejar_agachado` en vez de repetirlo.
+- `sync_mode = SYNC_MODE_CYCLIC_MUTABLE` en el BlendSpace de locomoción: Walk y
+  Sprint empiezan con el mismo pie delante, así que al mezclarlos los pies no se
+  cruzan.
 
 ### Personajes y clips
 
@@ -129,8 +152,39 @@ FOV bajo (30°, casi teleobjetivo) para que los muros converjan poco hacia el
 punto de fuga, y sol sin giro (luz desde el sur, sombras rectas hacia el norte):
 con FOV amplio o sombras en diagonal la vista parece torcida. La proyección
 ortográfica quita toda convergencia pero aplana demasiado la escena.
-Orientación de pantalla horizontal con sensor. Pendiente para otra spec: desplazar
-la cámara libremente con dos dedos y tratar la oclusión.
+Orientación de pantalla horizontal con sensor. La oclusión se resuelve sin mover la
+cámara: el toque atraviesa lo que no es suelo (`SelectorDestino`) y la jugadora y
+el destino tapados se ven como silueta (ver más abajo). Pendiente para otra spec:
+desplazar la cámara libremente con dos dedos.
+
+## Silueta tras la geometría
+
+La jugadora y el anillo del destino se pintan como silueta de un solo tono donde
+los tapa un muro, una cobertura o un bloque (`SiluetaOculta`, `core/graficos/`).
+Stencil en dos pasadas:
+
+- El material del objeto (`STENCIL_MODE_CUSTOM`, `STENCIL_FLAG_WRITE`,
+  `COMPARE_ALWAYS`) escribe `REFERENCIA_STENCIL` donde se ve.
+- Su `next_pass` es `silueta_oculta.gdshader`: sin prueba de profundidad,
+  `stencil_mode read, write, compare_not_equal, 1` y `render_priority` 1. Pinta
+  donde el objeto no se ve y marca el píxel al pintar: no tiñe las partes del
+  propio cuerpo que se tapan entre sí, y las que se solapan tras el muro se
+  pintan una sola vez (tono uniforme aunque la silueta sea semitransparente).
+- Por qué no el preset `STENCIL_MODE_XRAY`: su pasada solo lee el stencil y el
+  color se acumula en los solapes. `BaseMaterial3D` no deja leer y escribir en la
+  misma pasada (se queda solo con escribir) y el preset regenera su pasada al
+  cargar o duplicar el material.
+- `SiluetaOculta` trabaja sobre copias de los materiales del modelo (los del GLB
+  son compartidos), con una pasada para todo el modelo. Sirve igual para enemigos.
+- Los materiales que escriben stencil van en la pasada de transparentes (orden de
+  pintado de transparentes). El stencil es experimental en Godot: probar en móvil.
+
+## Depuración
+
+Contador de FPS (`features/depuracion/contador_fps`): `CanvasLayer` con un
+`Label` arriba a la izquierda, dentro de la *safe area*, actualizado por un
+`Timer` cada 0,5 s (no en `_process`). Solo en builds de depuración salvo
+`forzar_visible`.
 
 ## Pendiente de validar jugando
 

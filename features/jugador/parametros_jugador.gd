@@ -4,15 +4,15 @@ extends Resource
 
 @export_group("Velocidades")
 ## m/s, sigiloso.
-@export var velocidad_andar: float = 2.0
+@export var velocidad_andar: float = 2.6
 ## m/s.
-@export var velocidad_correr: float = 5.5
+@export var velocidad_correr: float = 7.0
 ## m/s.
 @export var velocidad_agachado: float = 1.5
 ## m/s², prácticamente instantáneo.
-@export var aceleracion: float = 60.0
+@export var aceleracion: float = 80.0
 ## m/s², frena seco.
-@export var deceleracion: float = 80.0
+@export var deceleracion: float = 100.0
 ## rad/s.
 @export var velocidad_giro: float = 20.0
 
@@ -48,3 +48,11 @@ extends Resource
 @export_group("Animación")
 ## Segundos de fundido entre estados del AnimationTree.
 @export var tiempo_mezcla: float = 0.1
+## m/s a las que el clip de andar va a su ritmo original; el ritmo escala con la
+## velocidad real. Sin patinaje sería su velocidad natural (≈0,95 m/s, medida en
+## los pies); más alta, el paso se acelera menos a cambio de algo de patinaje.
+@export var referencia_andar: float = 2.0
+## m/s a las que el clip de correr va a su ritmo original (natural ≈3,6 m/s).
+@export var referencia_correr: float = 5.5
+## m/s a las que el clip de agachado va a su ritmo original (natural ≈0,53 m/s).
+@export var referencia_agachado: float = 1.5

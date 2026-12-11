@@ -54,4 +54,30 @@ func test_la_mezcla_sigue_a_la_velocidad() -> void:
 	_e.ordenar(Vector3(10, 0, 0), IntencionJugador.MODO_CORRER)
 	await _e.frames(20)
 	var arbol: AnimationTree = _e.jugador.get_node("%AnimationTree")
-	assert_float(arbol.get(&"parameters/locomocion/blend_position")).is_equal_approx(1.0, 0.01)
+	assert_float(arbol.get(ControlAnimacionJugador.PARAMETRO_LOCOMOCION)).is_equal_approx(1.0, 0.01)
+
+
+func test_el_ritmo_sigue_a_la_velocidad() -> void:
+	_e.ordenar(Vector3(10, 0, 0), IntencionJugador.MODO_CORRER)
+	await _e.frames(20)
+	var arbol: AnimationTree = _e.jugador.get_node("%AnimationTree")
+	var parametros := _e.jugador.parametros
+	assert_float(arbol.get(ControlAnimacionJugador.PARAMETRO_RITMO_LOCOMOCION)).is_equal_approx(
+		parametros.velocidad_correr / parametros.referencia_correr, 0.01
+	)
+
+
+func test_el_arbol_tiene_mezcla_y_ritmo() -> void:
+	var arbol: AnimationTree = _e.jugador.get_node("%AnimationTree")
+	var raiz := arbol.tree_root as AnimationNodeStateMachine
+	for estado: StringName in [
+		ControlAnimacionJugador.NODO_LOCOMOCION, ControlAnimacionJugador.NODO_AGACHADO
+	]:
+		var mezcla_y_ritmo := raiz.get_node(estado) as AnimationNodeBlendTree
+		assert_object(mezcla_y_ritmo).is_not_null()
+		assert_object(mezcla_y_ritmo.get_node(ControlAnimacionJugador.NODO_RITMO)).is_instanceof(
+			AnimationNodeTimeScale
+		)
+		assert_object(mezcla_y_ritmo.get_node(ControlAnimacionJugador.NODO_MEZCLA)).is_instanceof(
+			AnimationNodeBlendSpace1D
+		)

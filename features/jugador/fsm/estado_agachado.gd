@@ -32,9 +32,7 @@ func procesar_fisica(delta: float, intencion: IntencionJugador) -> void:
 			return
 
 	var direccion := _avanzar_por_ruta(delta, ctx.parametros.velocidad_agachado)
-	ctx.animacion.fijar_mezcla_agachado(
-		clampf(ctx.cuerpo.velocidad_horizontal() / ctx.parametros.velocidad_agachado, 0.0, 1.0)
-	)
+	ctx.animacion.reflejar_agachado(ctx.cuerpo.velocidad_horizontal(), ctx.parametros)
 	if (
 		not ctx.agachado_voluntario
 		and ctx.techo.hay_espacio_para_levantarse()

@@ -11,7 +11,7 @@ inicio).
 
 | Capa física | Bit | Uso |
 |---|---|---|
-| 1 `mundo` | 1 | Muros, coberturas, bloques: tapan la vista y el toque. |
+| 1 `mundo` | 1 | Muros, coberturas, bloques: tapan la vista; un toque sobre ellos va al suelo que tapan. |
 | 2 `suelo_navegable` | 2 | Suelo, plataformas, rampas, escalera: un toque aquí da destino. |
 | 3 `jugador` | 4 | Cápsula del jugador. |
 

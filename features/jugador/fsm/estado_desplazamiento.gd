@@ -13,9 +13,7 @@ func procesar_fisica(delta: float, intencion: IntencionJugador) -> void:
 	if _procesar_ordenes_de_pie(intencion):
 		return
 	var direccion := _avanzar_por_ruta(delta, _velocidad_maxima())
-	ctx.animacion.fijar_mezcla_locomocion(
-		ControlAnimacionJugador.mezcla_locomocion(ctx.cuerpo.velocidad_horizontal(), ctx.parametros)
-	)
+	ctx.animacion.reflejar_locomocion(ctx.cuerpo.velocidad_horizontal(), ctx.parametros)
 	if not ctx.tiene_orden:
 		_transicionar(REPOSO)
 		return

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Genera de forma determinista los recursos y escenas del prototipo de movimiento:
 ## materiales, tuning, árbol de animación, jugador, marcador, interfaz táctil,
-## nivel greybox (CSG congelado + navmesh horneado) y escena principal.
+## contador de FPS, nivel greybox (CSG congelado + navmesh horneado) y escena principal.
 ##
 ## No sobrescribe lo que ya existe (para no pisar ajustes hechos en el editor),
 ## salvo con [code]--sobrescribir[/code]:
@@ -22,6 +22,7 @@ const DIR_CAMARA := "res://features/camara/"
 const DIR_CONTROLES := "res://features/controles_tactiles/"
 const DIR_MARCADOR := "res://features/marcador_destino/"
 const DIR_NIVEL := "res://features/niveles/prototipo/"
+const DIR_DEPURACION := "res://features/depuracion/"
 
 const MAT_CUADRICULA_CLARA := "res://addons/csg_blockout/res/materials/mat_grid_light.tres"
 const MAT_CUADRICULA_OSCURA := "res://addons/csg_blockout/res/materials/mat_grid_dark.tres"
@@ -30,6 +31,8 @@ const MAT_CUADRICULA_OSCURA := "res://addons/csg_blockout/res/materials/mat_grid
 ## conservan las líneas.
 const OSCURECER_CUADROS := 0.04
 const OPACIDAD_LINEAS := 0.35
+## Opacidad de la silueta del marcador cuando lo tapa la geometría.
+const OPACIDAD_SILUETA_MARCADOR := 0.5
 
 const RUTA_GLB := "res://assets/personajes/quaternius_ual/maniqui_f/maniqui_f.glb"
 const RUTA_LIBRERIA := "res://assets/personajes/quaternius_ual/animaciones_ual.res"
@@ -88,13 +91,23 @@ func _generar() -> void:
 	var escena_interfaz := _escena(
 		DIR_CONTROLES + "interfaz_tactil.tscn", _crear_interfaz.bind(escena_boton)
 	)
+	var escena_fps := _escena(DIR_DEPURACION + "contador_fps.tscn", _crear_contador_fps)
 	var escena_nivel := await _escena_nivel(
 		DIR_NIVEL + "nivel_prototipo.tscn", mat_suelo, mat_muro, mat_cobertura
 	)
 	_escena(
 		DIR_NIVEL + "prototipo.tscn",
-		_crear_prototipo.bind(
-			escena_nivel, escena_jugador, escena_marcador, escena_interfaz, parametros, ajustes
+		(
+			_crear_prototipo
+			. bind(
+				escena_nivel,
+				escena_jugador,
+				escena_marcador,
+				escena_interfaz,
+				escena_fps,
+				parametros,
+				ajustes,
+			)
 		),
 	)
 	print("Generación terminada con %d errores." % _errores)
@@ -186,6 +199,10 @@ func _material_marcador(ruta: String, color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.albedo_color = color
+	# Se ve como silueta a través de lo que lo tapa.
+	SiluetaOculta.configurar(
+		material, SiluetaOculta.pasada_silueta(Color(color, OPACIDAD_SILUETA_MARCADOR))
+	)
 	return _recurso(ruta, material)
 
 
@@ -204,18 +221,23 @@ func _crear_arbol(parametros: ParametrosJugador) -> AnimationNodeStateMachine:
 	var locomocion := AnimationNodeBlendSpace1D.new()
 	locomocion.min_space = 0.0
 	locomocion.max_space = 1.0
+	# Walk y Sprint empiezan con el mismo pie delante: sincronizados, al mezclarlos
+	# los pasos no se cruzan.
+	locomocion.sync_mode = AnimationNodeBlendSpace1D.SYNC_MODE_CYCLIC_MUTABLE
 	locomocion.add_blend_point(_clip("Idle"), 0.0, -1, &"reposo")
 	locomocion.add_blend_point(_clip("Walk"), 0.5, -1, &"andar")
 	# Sprint encaja con el ritmo rápido; alternativa en la librería: Jog_Fwd.
 	locomocion.add_blend_point(_clip("Sprint"), 1.0, -1, &"correr")
-	maquina.add_node(ControlAnimacionJugador.NODO_LOCOMOCION, locomocion, Vector2(300, 100))
+	maquina.add_node(
+		ControlAnimacionJugador.NODO_LOCOMOCION, _con_ritmo(locomocion), Vector2(300, 100)
+	)
 
 	var agachado := AnimationNodeBlendSpace1D.new()
 	agachado.min_space = 0.0
 	agachado.max_space = 1.0
 	agachado.add_blend_point(_clip("Crouch_Idle"), 0.0, -1, &"quieto")
 	agachado.add_blend_point(_clip("Crouch_Fwd"), 1.0, -1, &"andando")
-	maquina.add_node(ControlAnimacionJugador.NODO_AGACHADO, agachado, Vector2(300, 300))
+	maquina.add_node(ControlAnimacionJugador.NODO_AGACHADO, _con_ritmo(agachado), Vector2(300, 300))
 
 	# HACK: puñetazo provisional hasta tener un clip de ataque sigiloso (ver estado_atacar.gd).
 	var atacar := _clip("Punch_Jab")
@@ -244,6 +266,20 @@ func _crear_arbol(parametros: ParametrosJugador) -> AnimationNodeStateMachine:
 				maquina.add_transition(desde, hacia, _transicion(parametros))
 		maquina.add_transition(desde, ControlAnimacionJugador.NODO_MORIR, _transicion(parametros))
 	return maquina
+
+
+## Envuelve [param mezcla] en un BlendTree [code]mezcla → ritmo (TimeScale) → salida[/code]
+## para que la FSM ajuste el ritmo de los clips a la velocidad.
+func _con_ritmo(mezcla: AnimationRootNode) -> AnimationNodeBlendTree:
+	var arbol := AnimationNodeBlendTree.new()
+	arbol.add_node(ControlAnimacionJugador.NODO_MEZCLA, mezcla, Vector2(0, 0))
+	arbol.add_node(
+		ControlAnimacionJugador.NODO_RITMO, AnimationNodeTimeScale.new(), Vector2(250, 0)
+	)
+	arbol.connect_node(ControlAnimacionJugador.NODO_RITMO, 0, ControlAnimacionJugador.NODO_MEZCLA)
+	arbol.connect_node(&"output", 0, ControlAnimacionJugador.NODO_RITMO)
+	arbol.set_node_position(&"output", Vector2(450, 0))
+	return arbol
 
 
 func _transicion(parametros: ParametrosJugador) -> AnimationNodeStateMachineTransition:
@@ -279,6 +315,11 @@ func _crear_jugador(parametros: ParametrosJugador, arbol: AnimationNodeStateMach
 	# El GLB mira a +Z; el frente del personaje en Godot es -Z.
 	modelo.rotation_degrees.y = 180.0
 	_anadir(jugador, modelo, jugador, true)
+
+	var silueta := SiluetaOculta.new()
+	silueta.name = "SiluetaOculta"
+	silueta.modelo = modelo
+	_anadir(jugador, silueta, jugador, true)
 
 	var animaciones := AnimationPlayer.new()
 	animaciones.name = "Animaciones"
@@ -390,6 +431,35 @@ func _crear_interfaz(escena_boton: PackedScene) -> Node:
 	atacar.custom_minimum_size = Vector2(128, 128)
 	_anadir(columna, atacar, interfaz, true)
 	return interfaz
+
+
+# --- Depuración --------------------------------------------------------------------
+
+
+func _crear_contador_fps() -> Node:
+	var contador := _con_script(
+		CanvasLayer.new(), DIR_DEPURACION + "contador_fps.gd", "ContadorFps"
+	)
+	# Por encima de la interfaz táctil.
+	(contador as CanvasLayer).layer = 10
+	var margenes := MarginContainer.new()
+	margenes.name = "Margenes"
+	margenes.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margenes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_anadir(contador, margenes, contador, true)
+	var etiqueta := Label.new()
+	etiqueta.name = "Etiqueta"
+	etiqueta.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	etiqueta.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	etiqueta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	etiqueta.add_theme_font_size_override("font_size", 20)
+	etiqueta.add_theme_color_override("font_outline_color", Color.BLACK)
+	etiqueta.add_theme_constant_override("outline_size", 6)
+	_anadir(margenes, etiqueta, contador, true)
+	var refresco := Timer.new()
+	refresco.name = "Refresco"
+	_anadir(contador, refresco, contador, true)
+	return contador
 
 
 # --- Nivel greybox -----------------------------------------------------------------
@@ -703,6 +773,7 @@ func _crear_prototipo(
 	escena_jugador: PackedScene,
 	escena_marcador: PackedScene,
 	escena_interfaz: PackedScene,
+	escena_fps: PackedScene,
 	parametros: ParametrosJugador,
 	ajustes: AjustesCamara,
 ) -> Node:
@@ -740,6 +811,10 @@ func _crear_prototipo(
 	var interfaz := escena_interfaz.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	interfaz.name = "InterfazTactil"
 	_anadir(prototipo, interfaz, prototipo)
+
+	var contador_fps := escena_fps.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	contador_fps.name = "ContadorFps"
+	_anadir(prototipo, contador_fps, prototipo)
 
 	prototipo.set(&"inicio", nivel.get_node("InicioJugador"))
 	return prototipo

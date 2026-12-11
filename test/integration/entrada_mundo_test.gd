@@ -1,16 +1,24 @@
 extends GdUnitTestSuite
 ## Toques reales (eventos empujados al viewport) sobre la escena del prototipo:
-## toque simple anda, doble toque corre, tocar al jugador para, los botones no
-## mueven al personaje, el clic emulado de un toque se ignora y el pellizco o la
-## rueda hacen zoom sin dejar orden.
+## toque simple anda, doble toque corre, tocar al jugador para, el suelo pisable
+## tapado por muros o bloques también se alcanza, los botones no mueven al
+## personaje, el clic emulado de un toque se ignora y el pellizco o la rueda hacen
+## zoom sin dejar orden.
 
 const ESCENA_PROTOTIPO := preload("res://features/niveles/prototipo/prototipo.tscn")
 ## Puntos de suelo libre en la sala de salida, cerca del jugador (sale en 4, 0, 6)
 ## y por su izquierda en pantalla, lejos de los botones táctiles.
 const PUNTO_SUELO := Vector3(2.5, 0.0, 6.0)
 const OTRO_PUNTO_SUELO := Vector3(3.0, 0.0, 8.0)
-## Parte de arriba del muro entre la sala de salida y el pasillo (z = 10, 3 m de alto).
-const PUNTO_MURO := Vector3(2.0, 3.0, 10.0)
+## Foco de la cámara para los toques sobre suelo oculto: deja en pantalla el
+## conducto, la sala de salida y el muro norte.
+const FOCO_SUELO_OCULTO := Vector3(8.0, 0.0, 7.0)
+## Suelo pisable que la cámara no ve: el conducto bajo el bloque macizo y la franja
+## de la sala de salida que tapa el muro del pasillo (z = 10, 3 m de alto).
+const PUNTO_CONDUCTO := Vector3(11.0, 0.0, 4.6)
+const PUNTO_TRAS_MURO := Vector3(7.0, 0.0, 9.5)
+## Parte de arriba del muro exterior norte: detrás no hay suelo.
+const PUNTO_MURO_EXTERIOR := Vector3(7.0, 3.0, 0.0)
 
 var _prototipo: Node3D
 var _entrada: EntradaMundo
@@ -61,11 +69,42 @@ func test_los_puntos_de_prueba_son_suelo_navegable_y_no_caen_bajo_la_interfaz() 
 		assert_object(_control_en(en_pantalla)).is_null()
 
 
-func test_tocar_un_muro_no_da_orden() -> void:
-	var en_pantalla := _en_pantalla(PUNTO_MURO)
-	assert_bool(get_viewport().get_visible_rect().has_point(en_pantalla)).is_true()
-	assert_object(_control_en(en_pantalla)).is_null()
-	_tocar(en_pantalla)
+func test_los_puntos_ocultos_son_navegables_y_los_tapa_la_geometria() -> void:
+	_encuadrar(FOCO_SUELO_OCULTO)
+	var mapa := get_tree().root.get_world_3d().navigation_map
+	for punto: Vector3 in [PUNTO_CONDUCTO, PUNTO_TRAS_MURO]:
+		var cercano := NavigationServer3D.map_get_closest_point(mapa, punto)
+		assert_float(_distancia_plana(cercano, punto)).is_less(0.05)
+		_comprobar_tocable(punto)
+		# El primer impacto del rayo hacia el punto no es suelo: está tapado.
+		var hacia := (punto - _camara.global_position).normalized()
+		var consulta := PhysicsRayQueryParameters3D.create(
+			_camara.global_position, punto + hacia * 0.05, _entrada.mascara_rayo
+		)
+		var impacto := get_tree().root.get_world_3d().direct_space_state.intersect_ray(consulta)
+		assert_bool(impacto.is_empty()).is_false()
+		var tapa: CollisionObject3D = impacto["collider"]
+		assert_int(tapa.collision_layer & _entrada.capa_suelo).is_equal(0)
+
+
+func test_tocar_el_bloque_sobre_el_conducto_lleva_al_conducto() -> void:
+	_encuadrar(FOCO_SUELO_OCULTO)
+	_tocar(_en_pantalla(PUNTO_CONDUCTO))
+	assert_int(_ordenes.size()).is_equal(1)
+	assert_float(_distancia_plana(_ordenes[0]["destino"] as Vector3, PUNTO_CONDUCTO)).is_less(0.1)
+
+
+func test_clic_en_el_muro_lleva_al_suelo_que_tapa() -> void:
+	_encuadrar(FOCO_SUELO_OCULTO)
+	_clic(_en_pantalla(PUNTO_TRAS_MURO), 0)
+	assert_int(_ordenes.size()).is_equal(1)
+	assert_float(_distancia_plana(_ordenes[0]["destino"] as Vector3, PUNTO_TRAS_MURO)).is_less(0.1)
+
+
+func test_tocar_un_muro_sin_suelo_detras_no_da_orden() -> void:
+	_encuadrar(FOCO_SUELO_OCULTO)
+	_comprobar_tocable(PUNTO_MURO_EXTERIOR)
+	_tocar(_en_pantalla(PUNTO_MURO_EXTERIOR))
 	assert_int(_ordenes.size()).is_equal(0)
 	assert_int(_cancelaciones).is_equal(0)
 
@@ -181,8 +220,23 @@ func test_rueda_y_gesto_de_aumento_hacen_zoom() -> void:
 	assert_int(_ordenes.size()).is_equal(0)
 
 
+## Fija la cámara mirando a [param foco] (sin seguir al jugador) a su distancia actual.
+func _encuadrar(foco: Vector3) -> void:
+	_camara.objetivo = null
+	_camara.global_position = CamaraSeguimiento.calcular_posicion_deseada(
+		foco, null, _camara.distancia_objetivo(), _camara.ajustes
+	)
+
+
 func _en_pantalla(punto: Vector3) -> Vector2:
 	return _camara.unproject_position(punto)
+
+
+## [param punto] sale en pantalla y no cae bajo un botón de la interfaz.
+func _comprobar_tocable(punto: Vector3) -> void:
+	var en_pantalla := _en_pantalla(punto)
+	assert_bool(get_viewport().get_visible_rect().has_point(en_pantalla)).is_true()
+	assert_object(_control_en(en_pantalla)).is_null()
 
 
 ## Control visible de la interfaz táctil que recibiría un toque en [param posicion].
