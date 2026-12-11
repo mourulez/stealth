@@ -46,16 +46,18 @@ Idioma: castellano en todo: conversación, código (nombres de variables, funcio
 
 ## Testing
 
-**Framework sugerido: gdUnit4** (pendiente de confirmar). Motivos: aserciones fluidas, mocks/spies, y un *scene runner* que simula input táctil, de teclado y de acciones también en headless, útil para un juego móvil. Alternativa válida: GUT.
+**Framework: gdUnit4** (versión en `docs/addons.md`). Motivos: aserciones fluidas, mocks/spies, y un *scene runner* que simula input táctil, de teclado y de acciones también en headless, útil para un juego móvil.
 
 - Tests en `res://test/`, reflejando la estructura del código (`test/unit/`, `test/integration/`). Archivos `*_test.gd`.
 - Toda lógica de gameplay nueva lleva tests unitarios. Los bugs se arreglan escribiendo primero el test que falla.
 - Tests de escena (integración) para flujos clave: detección del jugador, alertas, completar/fallar nivel.
 - Tests deterministas: sin depender de tiempo real ni aleatoriedad sin semilla.
-- Ejecutar en headless (comprobar el comando actual en la doc de gdUnit4 vía Context7):
-  `godot --headless --path . -s -d res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://test`
+- Ejecutar en headless (detalles y códigos de salida en `docs/addons.md`); primero `--import` para registrar `class_name` nuevos, y sin `-d` (con el depurador, un error de parseo deja el proceso colgado):
+  `godot --headless --path . --import`
+  `godot --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd --ignoreHeadlessMode -a res://test -c`
+- Tests de integración con escena: usar `test/integration/escenario_prueba.gd` (cuenta ticks físicos completos y espera a que el mapa de navegación esté listo) y liberar la escena en `after_test` con `EscenarioPrueba.liberar`.
 - En headless no hay render: tests que dependan de imagen/shaders van aparte.
-- **Lint sugerido**: `gdtoolkit` (`gdlint` y `gdformat --check`) más cero warnings del editor.
+- **Lint**: `gdtoolkit` 4.x (`pip install --user "gdtoolkit==4.*"`): `gdlint core features test herramientas` y `gdformat --check core features test herramientas`, más cero warnings del editor. `addons/` es de terceros y no se lintea.
 
 ## Ramas
 

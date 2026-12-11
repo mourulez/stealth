@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/marcador_destino/marcador_destino.gd" id="1_j6lr5"]
+[ext_resource type="Material" path="res://features/marcador_destino/material_andar.tres" id="2_0wl7q"]
+[ext_resource type="Material" path="res://features/marcador_destino/material_correr.tres" id="3_v0ge8"]
+
+[sub_resource type="TorusMesh" id="TorusMesh_ycak2"]
+inner_radius = 0.32
+outer_radius = 0.45
+rings = 24
+ring_segments = 6
+
+[node name="MarcadorDestino" type="Node3D" unique_id=898177020]
+script = ExtResource("1_j6lr5")
+material_andar = ExtResource("2_0wl7q")
+material_correr = ExtResource("3_v0ge8")
+
+[node name="Anillo" type="MeshInstance3D" parent="." unique_id=342512307]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 0.15, 0, 0, 0, 1, 0, 0, 0)
+material_override = ExtResource("2_0wl7q")
+cast_shadow = 0
+mesh = SubResource("TorusMesh_ycak2")

@@ -1,0 +1,89 @@
+[gd_resource type="AnimationNodeStateMachine" format=3 uid="uid://ytdsioexhdw1"]
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_r2v3m"]
+animation = &"ual1/Crouch_Idle"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_dnml8"]
+animation = &"ual1/Crouch_Fwd"
+
+[sub_resource type="AnimationNodeBlendSpace1D" id="AnimationNodeBlendSpace1D_tqv7p"]
+min_space = 0.0
+blend_point_0/node = SubResource("AnimationNodeAnimation_r2v3m")
+blend_point_0/pos = 0.0
+blend_point_0/name = &"quieto"
+blend_point_1/node = SubResource("AnimationNodeAnimation_dnml8")
+blend_point_1/pos = 1.0
+blend_point_1/name = &"andando"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_0bm3f"]
+animation = &"ual1/Punch_Jab"
+use_custom_timeline = true
+timeline_length = 0.45
+stretch_time_scale = true
+start_offset = 0.0
+loop_mode = 0
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_hqhjd"]
+animation = &"ual1/Idle"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_h2ecq"]
+animation = &"ual1/Walk"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_3ylii"]
+animation = &"ual1/Sprint"
+
+[sub_resource type="AnimationNodeBlendSpace1D" id="AnimationNodeBlendSpace1D_fntnx"]
+min_space = 0.0
+blend_point_0/node = SubResource("AnimationNodeAnimation_hqhjd")
+blend_point_0/pos = 0.0
+blend_point_0/name = &"reposo"
+blend_point_1/node = SubResource("AnimationNodeAnimation_h2ecq")
+blend_point_1/pos = 0.5
+blend_point_1/name = &"andar"
+blend_point_2/node = SubResource("AnimationNodeAnimation_3ylii")
+blend_point_2/pos = 1.0
+blend_point_2/name = &"correr"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_2cean"]
+animation = &"ual1/Death01"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_wtvon"]
+advance_mode = 2
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_wve0u"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_gv86k"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_4c64t"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_tlu5f"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_48bx5"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_vhbxa"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_q5yda"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_htg6c"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_4xty0"]
+xfade_time = 0.1
+
+[resource]
+states/agachado/node = SubResource("AnimationNodeBlendSpace1D_tqv7p")
+states/agachado/position = Vector2(300, 300)
+states/atacar/node = SubResource("AnimationNodeAnimation_0bm3f")
+states/atacar/position = Vector2(600, 200)
+states/locomocion/node = SubResource("AnimationNodeBlendSpace1D_fntnx")
+states/locomocion/position = Vector2(300, 100)
+states/morir/node = SubResource("AnimationNodeAnimation_2cean")
+states/morir/position = Vector2(900, 200)
+transitions = ["Start", "locomocion", SubResource("AnimationNodeStateMachineTransition_wtvon"), "locomocion", "agachado", SubResource("AnimationNodeStateMachineTransition_wve0u"), "locomocion", "atacar", SubResource("AnimationNodeStateMachineTransition_gv86k"), "locomocion", "morir", SubResource("AnimationNodeStateMachineTransition_4c64t"), "agachado", "locomocion", SubResource("AnimationNodeStateMachineTransition_tlu5f"), "agachado", "atacar", SubResource("AnimationNodeStateMachineTransition_48bx5"), "agachado", "morir", SubResource("AnimationNodeStateMachineTransition_vhbxa"), "atacar", "locomocion", SubResource("AnimationNodeStateMachineTransition_q5yda"), "atacar", "agachado", SubResource("AnimationNodeStateMachineTransition_htg6c"), "atacar", "morir", SubResource("AnimationNodeStateMachineTransition_4xty0")]

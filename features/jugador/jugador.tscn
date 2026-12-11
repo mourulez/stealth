@@ -1,0 +1,92 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/jugador/jugador.gd" id="1_wtd3v"]
+[ext_resource type="Resource" path="res://features/jugador/parametros_jugador.tres" id="2_1m8y4"]
+[ext_resource type="PackedScene" path="res://assets/personajes/quaternius_ual/ual1/ual1_standard.glb" id="3_khpuc"]
+[ext_resource type="AnimationLibrary" path="res://assets/personajes/quaternius_ual/ual1/animaciones_ual1.res" id="4_tdph6"]
+[ext_resource type="AnimationNodeStateMachine" path="res://features/jugador/animacion/arbol_animacion_jugador.tres" id="5_oql64"]
+[ext_resource type="Script" path="res://features/jugador/detector_techo.gd" id="6_wlguo"]
+[ext_resource type="Script" path="res://features/jugador/fsm/maquina_estados.gd" id="7_3v05d"]
+[ext_resource type="Script" path="res://features/jugador/fsm/estado_reposo.gd" id="8_drngy"]
+[ext_resource type="Script" path="res://features/jugador/fsm/estado_andar.gd" id="9_gthpa"]
+[ext_resource type="Script" path="res://features/jugador/fsm/estado_correr.gd" id="10_ykyof"]
+[ext_resource type="Script" path="res://features/jugador/fsm/estado_agachado.gd" id="11_wbpo2"]
+[ext_resource type="Script" path="res://features/jugador/fsm/estado_atacar.gd" id="12_bgvw4"]
+[ext_resource type="Script" path="res://features/jugador/fsm/estado_morir.gd" id="13_81r1j"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_ws3cc"]
+radius = 0.35
+height = 1.8
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_cvdbu"]
+radius = 0.6
+
+[node name="Jugador" type="CharacterBody3D" unique_id=513253448]
+collision_layer = 4
+collision_mask = 3
+script = ExtResource("1_wtd3v")
+parametros = ExtResource("2_1m8y4")
+
+[node name="Colision" type="CollisionShape3D" parent="." unique_id=1281938805]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_ws3cc")
+
+[node name="Modelo" parent="." unique_id=415046696 instance=ExtResource("3_khpuc")]
+unique_name_in_owner = true
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)
+
+[node name="Animaciones" type="AnimationPlayer" parent="." unique_id=365750959]
+unique_name_in_owner = true
+root_node = NodePath("../Modelo")
+libraries/ual1 = ExtResource("4_tdph6")
+
+[node name="AnimationTree" type="AnimationTree" parent="." unique_id=596024499]
+unique_name_in_owner = true
+tree_root = ExtResource("5_oql64")
+anim_player = NodePath("../Animaciones")
+parameters/agachado/blend_position = 0.0
+parameters/locomocion/blend_position = 0.0
+
+[node name="AgenteNavegacion" type="NavigationAgent3D" parent="." unique_id=161457002]
+unique_name_in_owner = true
+path_desired_distance = 0.3
+target_desired_distance = 0.15
+height = 1.8
+radius = 0.35
+
+[node name="DetectorTecho" type="Node3D" parent="." unique_id=1365290464]
+unique_name_in_owner = true
+script = ExtResource("6_wlguo")
+
+[node name="MaquinaEstados" type="Node" parent="." unique_id=1552914609]
+unique_name_in_owner = true
+script = ExtResource("7_3v05d")
+
+[node name="Reposo" type="Node" parent="MaquinaEstados" unique_id=1385596078]
+script = ExtResource("8_drngy")
+
+[node name="Andar" type="Node" parent="MaquinaEstados" unique_id=2054049443]
+script = ExtResource("9_gthpa")
+
+[node name="Correr" type="Node" parent="MaquinaEstados" unique_id=680026712]
+script = ExtResource("10_ykyof")
+
+[node name="Agachado" type="Node" parent="MaquinaEstados" unique_id=44578994]
+script = ExtResource("11_wbpo2")
+
+[node name="Atacar" type="Node" parent="MaquinaEstados" unique_id=1962794893]
+script = ExtResource("12_bgvw4")
+
+[node name="Morir" type="Node" parent="MaquinaEstados" unique_id=1986718133]
+script = ExtResource("13_81r1j")
+
+[node name="ZonaAtaque" type="Area3D" parent="." unique_id=189637997]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -0.6)
+collision_layer = 0
+monitoring = false
+monitorable = false
+
+[node name="Forma" type="CollisionShape3D" parent="ZonaAtaque" unique_id=848215488]
+shape = SubResource("SphereShape3D_cvdbu")

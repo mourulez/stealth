@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/controles_tactiles/boton_accion.gd" id="1_5wv8c"]
+
+[node name="BotonAccion" type="Button" unique_id=1711957396]
+custom_minimum_size = Vector2(96, 96)
+focus_mode = 0
+script = ExtResource("1_5wv8c")
