@@ -74,6 +74,10 @@ la PWA (instalar en la pantalla de inicio) más adelante.
 - **Preset `Web`** en `export_presets.cfg` (versionado). Exporta a
   `build/web/index.html` (`build/` está en `.gitignore`) y excluye `test/*`,
   `herramientas/*`, `reports/*` y `addons/gdUnit4/*`.
+- **Contador de FPS también en release**: el preset añade la *custom feature*
+  `contador_fps` (*Features > Custom*), que `ContadorFps` consulta con
+  `OS.has_feature`. Para quitarlo de la versión publicada, borrar la feature del
+  preset; otros presets (p. ej. Android) deciden por su cuenta.
 - **HTTPS con certificado autofirmado.** El cargador web de Godot exige
   *contexto seguro* (HTTPS o `localhost`) **aunque se exporte sin hilos**: por
   `http://192.168.x.x` el móvil muestra "Secure Context - Check web server
