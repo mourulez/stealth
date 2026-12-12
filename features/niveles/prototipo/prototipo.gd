@@ -18,6 +18,8 @@ func _ready() -> void:
 	_entrada_mundo.destino_ordenado.connect(_entrada_jugador.ordenar_destino)
 	_entrada_mundo.cancelacion_ordenada.connect(_entrada_jugador.ordenar_cancelar)
 	_entrada_mundo.zoom_solicitado.connect(_camara.aplicar_zoom)
+	_entrada_mundo.arrastre_solicitado.connect(_camara.aplicar_arrastre)
+	_entrada_mundo.recentrado_solicitado.connect(_camara.recentrar)
 	_jugador.orden_cambiada.connect(_al_cambiar_orden)
 
 

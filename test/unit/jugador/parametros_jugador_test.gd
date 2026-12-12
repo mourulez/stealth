@@ -13,6 +13,7 @@ func test_valores_coherentes() -> void:
 	assert_float(p.velocidad_agachado).is_less(p.velocidad_andar)
 	assert_float(p.ventana_doble_toque).is_greater(0.0)
 	assert_float(p.distancia_doble_toque).is_greater(0.0)
+	assert_float(p.umbral_arrastre).is_greater(0.0)
 	assert_float(p.altura_capsula_agachado).is_less(p.altura_capsula)
 	assert_float(p.radio_capsula * 2.0).is_less(p.altura_capsula_agachado)
 	assert_float(p.momento_impacto).is_less(p.duracion_ataque)

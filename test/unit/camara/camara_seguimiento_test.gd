@@ -181,3 +181,23 @@ func test_aplicar_zoom_respeta_los_limites() -> void:
 	assert_float(camara.distancia_objetivo()).is_equal(3.0)
 	camara.aplicar_zoom(1000.0)
 	assert_float(camara.distancia_objetivo()).is_equal(40.0)
+
+
+func test_metros_por_pixel_en_el_plano_del_foco() -> void:
+	# Con 90° de FOV vertical, el alto de la pantalla abarca 2 · distancia.
+	assert_float(CamaraSeguimiento.metros_por_pixel(10.0, 90.0, 400.0)).is_equal_approx(
+		0.05, 0.00001
+	)
+	assert_float(CamaraSeguimiento.metros_por_pixel(10.0, 90.0, 0.0)).is_equal(0.0)
+
+
+func test_el_desvio_de_inclinacion_orbita_alrededor_del_foco() -> void:
+	var foco := Vector3(1, 1.5, 1)
+	var desvio := deg_to_rad(20.0)
+	var pose := CamaraSeguimiento.calcular_pose(foco, 3.0, 0.0, _ajustes, 1.0, desvio)
+	assert_float(rad_to_deg(asin(pose.basis.z.y))).is_equal_approx(30.0, 0.001)
+	_ajustes.desplazamiento_hombro = 0.0
+	var sin_hombro := CamaraSeguimiento.calcular_pose(foco, 3.0, 0.0, _ajustes, 1.0, desvio)
+	assert_float(sin_hombro.origin.distance_to(foco)).is_equal_approx(3.0, 0.0001)
+	var hacia_foco := (foco - sin_hombro.origin).normalized()
+	assert_that(-sin_hombro.basis.z).is_equal_approx(hacia_foco, Vector3.ONE * 0.0001)

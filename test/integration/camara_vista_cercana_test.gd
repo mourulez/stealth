@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## La cámara real en la vista cercana con la jugadora real: se coloca a su espalda
-## y no atraviesa un muro que tenga detrás.
+## y no atraviesa un muro que tenga detrás. Arrastrar gira alrededor de ella.
 ##
 ## El seguimiento se avanza a mano ([method CamaraSeguimiento.actualizar]) con un
 ## delta fijo tras cada tick físico, para no depender de los frames de proceso.
@@ -58,3 +58,27 @@ func test_gira_hasta_quedar_a_la_espalda_de_la_jugadora() -> void:
 	await _avanzar(120)
 	assert_float(_camara.global_position.x).is_less(-2.0)
 	assert_float((-_camara.global_basis.z).dot(Vector3.RIGHT)).is_greater(0.9)
+
+
+func test_arrastrar_gira_alrededor_de_la_jugadora() -> void:
+	var obstaculos: Array[AABB] = []
+	await _preparar(obstaculos)
+	# Hasta que el foco se asienta en la altura de la vista cercana.
+	await _avanzar(120)
+	var foco := _e.jugador.global_position + Vector3.UP * _camara.ajustes.altura_foco_cercana
+	var foco_en_pantalla := _camara.unproject_position(foco)
+	var altura := _camara.global_position.y
+	# El mundo hacia la derecha: la vista mira a la derecha (al este).
+	_camara.aplicar_arrastre(Vector2(150, 0))
+	await _avanzar(30)
+	assert_float((-_camara.global_basis.z).x).is_greater(0.1)
+	assert_that(_camara.unproject_position(foco)).is_equal_approx(
+		foco_en_pantalla, Vector2.ONE * 2.0
+	)
+	# Hacia abajo: mira más desde arriba, sin dejar de mirarla.
+	_camara.aplicar_arrastre(Vector2(0, 100))
+	await _avanzar(30)
+	assert_float(_camara.global_position.y).is_greater(altura + 0.3)
+	assert_that(_camara.unproject_position(foco)).is_equal_approx(
+		foco_en_pantalla, Vector2.ONE * 2.0
+	)

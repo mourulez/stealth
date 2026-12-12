@@ -6,6 +6,9 @@ extends Resource
 ## yaw fijos. Al acercar más, la cámara pasa poco a poco a la vista cercana: baja,
 ## abre el FOV, se coloca sobre el hombro derecho y gira hasta quedar detrás del
 ## objetivo.
+##
+## El arrastre aparta la vista (ver [DesvioCamara]): lejos la traslada, cerca la
+## gira alrededor del objetivo.
 
 ## Grados de campo de visión vertical. Bajo (teleobjetivo) para que los muros
 ## converjan poco hacia el punto de fuga y la vista no parezca torcida.
@@ -48,6 +51,19 @@ extends Resource
 @export var desplazamiento_hombro: float = 0.6
 ## Segundos (constante de tiempo) del suavizado del giro hacia la espalda.
 @export var suavizado_giro: float = 0.35
+
+@export_group("Arrastre")
+## Sensibilidad del arrastre en la vista cercana respecto a la lejana, donde el
+## suelo se queda bajo el dedo (1). Se interpola con la transición.
+@export var multiplicador_arrastre_cercano: float = 1.5
+## Tope en metros del desplazamiento del foco por arrastre.
+@export var desvio_maximo: float = 30.0
+## Grados de inclinación mínima a la que se llega arrastrando (negativo: desde abajo).
+@export_range(-60.0, 89.0) var inclinacion_minima: float = -20.0
+## Grados de inclinación máxima a la que se llega arrastrando.
+@export_range(-60.0, 89.0) var inclinacion_maxima: float = 85.0
+## Segundos (constante de tiempo) de la vuelta del desvío tras una orden.
+@export var suavizado_recentrado: float = 0.3
 
 @export_group("Colisión")
 ## Radio en metros de la esfera que se barre del foco a la cámara.

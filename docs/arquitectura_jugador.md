@@ -16,6 +16,7 @@ Hotline Miami en 3D.
 |---|---|---|
 | `EntradaMundo` | Recoge toques y clics en `_unhandled_input` (la interfaz se queda antes los suyos) y emite órdenes y zoom. | `features/controles_tactiles/` |
 | `DetectorToques` | Lógica pura: toque simple o doble, con el tiempo inyectado. | `core/entrada/` |
+| `ClasificadorArrastre` | Lógica pura: un puntero pulsado es toque (apuntar) o arrastre (mover la vista), y cuánto se arrastra. | `core/entrada/` |
 | `SelectorDestino` | Rayo desde la cámara: atraviesa lo que no es suelo y da destino en el primer suelo bajo el cursor (aunque lo tape la geometría) si hay navmesh cerca. | `core/entrada/` |
 | `EntradaJugador` | Convierte órdenes y acciones del `InputMap` en una `IntencionJugador` por frame. | `core/entrada/` |
 | `MaquinaEstados` + estados | Autoridad del estado. Valida transiciones con una tabla. | `features/jugador/fsm/` |
@@ -24,6 +25,7 @@ Hotline Miami en 3D.
 | `DetectorTecho` | ¿Cabe de pie? ¿Hay techo bajo delante en la ruta? | `features/jugador/` |
 | `ControlAnimacionJugador` | Adaptador al `AnimationTree` (`viajar_a`, mezclas). El árbol solo refleja; nunca se lee estado de juego de él. | `features/jugador/animacion/` |
 | `CamaraSeguimiento` | Sigue a un objetivo inyectado; vista elevada que pasa a sobre el hombro con el zoom; pose calculada en funciones estáticas puras. | `features/camara/` |
+| `DesvioCamara` | Lógica pura: cuánto apartan la vista los arrastres (foco, yaw, inclinación), cómo se apaga con el zoom y cómo vuelve. | `features/camara/` |
 | `SiluetaOculta` | Silueta de un solo tono del `modelo` inyectado por delante de lo que lo tapa: stencil en dos pasadas (el material marca donde se ve; `silueta_oculta.gdshader` pinta donde no y marca al pintar). Trabaja sobre copias de sus materiales. El anillo del destino usa lo mismo en sus materiales. | `core/graficos/` |
 
 Los estados reciben sus dependencias de la máquina (contexto inyectado), nunca con
@@ -128,7 +130,9 @@ LayToIdle.
 Un toque anda, un doble toque corre. El primer toque arranca ya (no se espera a
 descartar el doble); el segundo convierte en carrera. Tocar al jugador lo para.
 Pellizco y rueda hacen zoom; un gesto de dos dedos deshace la orden que dio el
-primer dedo. Botones táctiles a la derecha (atacar abajo, agacharse encima) que
+primer dedo. Arrastrar un dedo (más de `umbral_arrastre` px) mueve la vista y
+deshace igual la orden de su toque (también la parada de tocar al jugador); al
+soltar un toque que ordenó, la vista vuelve a seguir al jugador. Botones táctiles a la derecha (atacar abajo, agacharse encima) que
 pulsan acciones del `InputMap` y respetan la *safe area*; se muestran en
 dispositivos táctiles o con `forzar_visible`. En móvil cada toque llega también
 como clic emulado (`DEVICE_ID_EMULATION`), que se ignora.
@@ -138,6 +142,7 @@ como clic emulado (`DEVICE_ID_EMULATION`), que se ignora.
 | andar / correr | clic / doble clic izquierdo |
 | `cancelar_movimiento` | clic derecho o S |
 | zoom | rueda |
+| mover la vista | arrastrar con el botón izquierdo |
 | `agacharse` | C o Ctrl izquierdo |
 | `atacar` | Espacio |
 | `debug_morir` / `debug_revivir` | K / R (solo builds de depuración) |
@@ -156,8 +161,7 @@ con FOV amplio o sombras en diagonal la vista parece torcida. La proyección
 ortográfica quita toda convergencia pero aplana demasiado la escena.
 Orientación de pantalla horizontal con sensor. La oclusión se resuelve sin mover la
 cámara: el toque atraviesa lo que no es suelo (`SelectorDestino`) y la jugadora y
-el destino tapados se ven como silueta (ver más abajo). Pendiente para otra spec:
-desplazar la cámara libremente con dos dedos.
+el destino tapados se ven como silueta (ver más abajo).
 
 ### Vista cercana sobre el hombro
 
@@ -185,6 +189,42 @@ alejarse.
   libre. Pesa según `t` (`lerp(1, libre, t)`): de lejos la oclusión la siguen
   resolviendo el toque que atraviesa y la silueta; de cerca la cámara no se mete
   en los muros. Se acerca al instante y se aleja con `suavizado_colision`.
+
+### Arrastre: de traslación a giro
+
+Arrastrar aparta la vista del seguimiento con un único movimiento para todo el
+zoom: la cámara (con su foco) gira alrededor de un **pivote** que se acerca con
+la transición `t`.
+
+- **Horizontal**: eje vertical por un pivote delante del foco, a `r_h / t` de la
+  cámara (`r_h`, distancia horizontal cámara-foco). Con `t = 0` está en el
+  infinito: traslación pura (el mapa sigue al dedo). Con `t = 1` está en el foco:
+  órbita alrededor de la jugadora. En medio, arco de curvatura `t / r_h`.
+- **Vertical**: igual con la derecha de la vista como eje y el pivote bajo el
+  foco: lejos, avanzar/retroceder sobre el suelo (con `1 / sin(inclinación)` para
+  que el suelo siga al dedo); cerca, inclinación entre `inclinacion_minima` e
+  `inclinacion_maxima`.
+- Para un arrastre `s` (metros en el plano del foco, `2 · d · tan(fov/2) / alto`
+  por píxel) el foco se desplaza `s · (1 − t)` y el ángulo cambia `s · t / radio`:
+  la cámara recorre siempre `s`. `multiplicador_arrastre_cercano` escala `s` con
+  `t` (1 lejos, para el agarre exacto).
+- **Sentido**: con el pivote delante, agarrar el mapa en cenital lleva de forma
+  continua a que de espaldas arrastrar a la derecha mire a la derecha y arriba
+  mire arriba. Que de espaldas el escenario siguiera al dedo no puede ser
+  continuo: a mitad del zoom la jugadora saldría del encuadre o el sentido se
+  invertiría.
+- **Estado**: el desvío (foco, yaw, inclinación) se suma a la pose sin suavizado;
+  el seguimiento base sigue suavizado. El yaw es relativo a la espalda de la
+  jugadora. El foco tiene tope (`desvio_maximo`).
+- **Con el zoom solo se apaga, nunca crece**: al acercar, el foco se multiplica
+  por `(1 − t_nuevo) / (1 − t_anterior)`; al alejar, yaw e inclinación por
+  `t_nuevo / t_anterior`. No queda desvío invisible que aparezca al cambiar de
+  zoom (ni vista de espalda lejos de la jugadora, ni mapa cenital girado).
+- **Vuelta**: el desvío se mantiene al soltar (se puede explorar y luego tocar el
+  destino visto). Al soltar un toque que dio una orden, `EntradaMundo` emite
+  `recentrado_solicitado` y el desvío decae con `suavizado_recentrado`; un
+  arrastre nuevo la detiene. Se pide al soltar, no al pulsar, porque al pulsar
+  aún no se sabe si el gesto será un arrastre.
 
 ## Silueta tras la geometría
 
@@ -217,6 +257,7 @@ Contador de FPS (`features/depuracion/contador_fps`): `CanvasLayer` con un
 
 ## Pendiente de validar jugando
 
-Distancia de cámara, rango de zoom y ajustes de la vista cercana; agacharse como alternar o mantener; si
+Distancia de cámara, rango de zoom y ajustes de la vista cercana; sensibilidad
+del arrastre de cerca, `umbral_arrastre` y tiempo de vuelta del desvío; agacharse como alternar o mantener; si
 tocar a un guardia será "ir y atacar". El ataque es un puñetazo provisional
 (`# HACK:` en `estado_atacar.gd`) hasta tener un clip de ataque sigiloso.

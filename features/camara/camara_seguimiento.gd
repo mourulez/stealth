@@ -9,6 +9,10 @@ extends Camera3D
 ##
 ## Se suavizan el foco, la distancia y el yaw; con ellos la pose se calcula exacta
 ## con funciones estáticas puras ([method calcular_foco], [method calcular_pose]).
+##
+## Arrastrar aparta la vista del seguimiento ([method aplicar_arrastre], ver
+## [DesvioCamara]): lejos la traslada y cerca gira alrededor del objetivo. El
+## desvío se suma sin suavizado y vuelve a cero con [method recentrar].
 
 @export var objetivo: Node3D
 @export var ajustes: AjustesCamara
@@ -26,6 +30,9 @@ var _giro: float = 0.0
 ## Fracción del trayecto foco-cámara libre de obstáculos (1: nada en medio).
 var _fraccion_libre: float = 1.0
 var _consulta_colision: PhysicsShapeQueryParameters3D
+var _desvio: DesvioCamara = DesvioCamara.new()
+## Transición con la que se atenuó el desvío por última vez.
+var _t_desvio: float = 0.0
 
 
 func _ready() -> void:
@@ -41,6 +48,7 @@ func _ready() -> void:
 		var t := transicion(_distancia, ajustes)
 		_foco = calcular_foco(objetivo.global_position, null, t, ajustes)
 		_giro = giro_deseado(_giro_objetivo(), t, ajustes)
+	_t_desvio = transicion(_distancia, ajustes)
 	_aplicar_pose()
 
 
@@ -55,8 +63,8 @@ func _physics_process(delta: float) -> void:
 		return
 	var libre := 1.0
 	if transicion(_distancia, ajustes) > 0.0:
-		var deseada := calcular_pose(_foco, _distancia, _giro, ajustes).origin
-		libre = _barrer(_foco, deseada)
+		var foco := _foco + _desvio.foco
+		libre = _barrer(foco, _pose_con_desvio(foco).origin)
 	_fraccion_libre = seguir_fraccion_libre(
 		_fraccion_libre, libre, delta, ajustes.suavizado_colision
 	)
@@ -68,6 +76,9 @@ func actualizar(delta: float) -> void:
 		_distancia, _distancia_objetivo, _factor_suavizado(ajustes.suavizado_zoom, delta)
 	)
 	var t := transicion(_distancia, ajustes)
+	_desvio.atenuar(_t_desvio, t)
+	_t_desvio = t
+	_desvio.avanzar_vuelta(delta, ajustes.suavizado_recentrado)
 	var foco_deseado := calcular_foco(objetivo.global_position, destino, t, ajustes)
 	_foco = _foco.lerp(foco_deseado, _factor_suavizado(ajustes.suavizado_seguimiento, delta))
 	_giro = lerp_angle(
@@ -86,6 +97,26 @@ func fijar_destino(nuevo_destino: Variant) -> void:
 ## Multiplica la distancia por [param factor] (<1 acerca, >1 aleja), dentro de los límites.
 func aplicar_zoom(factor: float) -> void:
 	_distancia_objetivo = limitar_distancia(_distancia_objetivo * factor, ajustes)
+
+
+## Aparta la vista por un arrastre de [param pixeles] (píxeles lógicos: el mundo
+## sigue al dedo hacia la derecha y abajo de la pantalla). Detiene la vuelta a cero.
+func aplicar_arrastre(pixeles: Vector2) -> void:
+	var t := transicion(_distancia, ajustes)
+	var alto := get_viewport().get_visible_rect().size.y
+	var metros := pixeles * metros_por_pixel(_distancia, fov, alto)
+	var inclinacion_base := deg_to_rad(inclinacion_para(t, ajustes))
+	_desvio.arrastrar(metros, t, _giro + _desvio.giro, inclinacion_base, _distancia, ajustes)
+	_aplicar_pose()
+
+
+## Devuelve suavemente la vista apartada por arrastres al seguimiento.
+func recentrar() -> void:
+	_desvio.recentrar()
+
+
+func desvio() -> DesvioCamara:
+	return _desvio
 
 
 func distancia_objetivo() -> float:
@@ -136,7 +167,8 @@ static func calcular_foco(
 
 
 ## Pose de la cámara que mira a [param foco] desde [param distancia] con yaw
-## [param giro] (radianes). La inclinación y el hombro dependen de la transición.
+## [param giro] (radianes). La inclinación y el hombro dependen de la transición;
+## [param desvio_inclinacion] (radianes) se suma a la inclinación.
 ## [param fraccion_libre] acorta el trayecto foco-cámara (colisión).
 static func calcular_pose(
 	foco: Vector3,
@@ -144,13 +176,28 @@ static func calcular_pose(
 	giro: float,
 	ajustes_camara: AjustesCamara,
 	fraccion_libre: float = 1.0,
+	desvio_inclinacion: float = 0.0,
 ) -> Transform3D:
 	var t := transicion(distancia, ajustes_camara)
-	var inclinacion := lerpf(ajustes_camara.inclinacion, ajustes_camara.inclinacion_cercana, t)
-	var base := Basis.from_euler(Vector3(-deg_to_rad(inclinacion), giro, 0.0))
+	var inclinacion := deg_to_rad(inclinacion_para(t, ajustes_camara)) + desvio_inclinacion
+	var base := Basis.from_euler(Vector3(-inclinacion, giro, 0.0))
 	# La cámara mira hacia -Z: +Z va del foco a la cámara y +X es su derecha.
 	var desplazamiento := base.z * distancia + base.x * (ajustes_camara.desplazamiento_hombro * t)
 	return Transform3D(base, foco + desplazamiento * fraccion_libre)
+
+
+## Inclinación hacia abajo (grados) para la transición [param t], sin desvío.
+static func inclinacion_para(t: float, ajustes_camara: AjustesCamara) -> float:
+	return lerpf(ajustes_camara.inclinacion, ajustes_camara.inclinacion_cercana, t)
+
+
+## Metros que recorre un píxel en el plano perpendicular a la vista a
+## [param distancia], con FOV vertical [param fov_grados] (la cámara conserva el
+## alto, [constant Camera3D.KEEP_HEIGHT]) y [param alto_pantalla] píxeles de alto.
+static func metros_por_pixel(distancia: float, fov_grados: float, alto_pantalla: float) -> float:
+	if alto_pantalla <= 0.0:
+		return 0.0
+	return 2.0 * distancia * tan(deg_to_rad(fov_grados) * 0.5) / alto_pantalla
 
 
 ## Campo de visión vertical (grados) para la transición [param t].
@@ -185,8 +232,13 @@ static func ponderar_fraccion_libre(fraccion_libre: float, t: float) -> float:
 func _aplicar_pose() -> void:
 	var t := transicion(_distancia, ajustes)
 	fov = fov_para(t, ajustes)
-	global_transform = calcular_pose(
-		_foco, _distancia, _giro, ajustes, ponderar_fraccion_libre(_fraccion_libre, t)
+	var foco := _foco + _desvio.foco
+	global_transform = _pose_con_desvio(foco, ponderar_fraccion_libre(_fraccion_libre, t))
+
+
+func _pose_con_desvio(foco: Vector3, fraccion_libre: float = 1.0) -> Transform3D:
+	return calcular_pose(
+		foco, _distancia, _giro + _desvio.giro, ajustes, fraccion_libre, _desvio.inclinacion
 	)
 
 

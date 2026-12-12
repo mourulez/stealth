@@ -21,6 +21,9 @@ extends Resource
 @export var ventana_doble_toque: float = 0.30
 ## Píxeles lógicos máximos entre los dos toques de un doble toque.
 @export var distancia_doble_toque: float = 48.0
+## Píxeles lógicos que se tiene que mover el dedo (o el ratón pulsado) para que el
+## gesto sea un arrastre de la vista y no un toque para apuntar.
+@export var umbral_arrastre: float = 12.0
 
 @export_group("Navegación")
 ## [member NavigationAgent3D.target_desired_distance], en metros.
